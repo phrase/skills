@@ -1,5 +1,7 @@
 # Descriptions-only upload
 
+How the upload behaves. In normal use the pipeline does it from `.phrase.yml` (see `phrase-yml.md`); this file is the reference for what it does, how to read its summary, and how to do a one-off manual upload.
+
 Facts below come from the implementation of STRINGS-5058 (strings-app PR 20025, strings-formats PR 563). If the project's Phrase Strings version predates it, the `descriptions_only` parameter is not accepted. Check the API response and the upload summary rather than assuming it worked.
 
 ## Options
@@ -35,7 +37,11 @@ Rules:
 - If the key is not in column 1 or the description not in column 2, set `format_options[key_index]` and `format_options[comment_index]` (1-based). Defaults: description in column 2, or column 1 if the key is in column 2.
 - A CSV **downloaded** from Phrase Strings is `key_name,<locale>,comment`: the description is column **3**. When reusing such a file, either reduce it to two columns first or set `format_options[comment_index]=3`.
 
-## Upload through the API
+## One-off manual upload
+
+Only when the user asks for it (for example to refresh a description that already has a value, or to test before configuring the pipeline). For a refresh, leave out `keep_existing_descriptions` and confirm first: name the project, the branch, and how many existing descriptions would be replaced.
+
+### Through the API
 
 ```sh
 curl -sS -X POST "https://api.phrase.com/v2/projects/<PROJECT_ID>/uploads" \
@@ -52,9 +58,8 @@ curl -sS -X POST "https://api.phrase.com/v2/projects/<PROJECT_ID>/uploads" \
 - The token comes from the environment variable. Don't write it into the command you show the user.
 - The response contains an upload ID and a summary. Fetch the upload (`GET .../uploads/<UPLOAD_ID>`) until it is finished, then read the summary.
 
-Don't use `phrase push` for this: the CLI and `.phrase.yml` don't have these options yet (tracked separately).
 
-## Upload through the Phrase Strings app
+### Through the Phrase Strings app
 
 For users without a token, or who want to see a preview first:
 

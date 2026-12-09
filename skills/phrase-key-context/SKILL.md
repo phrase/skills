@@ -1,123 +1,107 @@
 ---
 name: phrase-key-context
-description: Generate key context (descriptions) for Phrase Strings translation keys from how they are used in the codebase, write them to a descriptions-only CSV, and upload it without touching translations. TRIGGER when the user wants to add, generate, fill in, or improve key descriptions or key context, describe undescribed keys in bulk, give translators or AI translation more context, or push descriptions to Phrase Strings. DO NOT TRIGGER for creating a .phrase.yml (use phrase-strings-config) or for translation Rules and style guides.
+description: Set up automatic key context (descriptions) for Phrase Strings. Keeps key descriptions in a file in the repo, syncs them to Phrase Strings during normal CI/CD through the Phrase CLI or Strings Repo Sync (configured in .phrase.yml), and makes coding agents add a description whenever they add a translation key. Also generates descriptions for existing undescribed keys from how they are used in the code. TRIGGER when the user wants key descriptions or key context generated, synced, or kept up to date, wants agents to describe new keys, or wants to give translators or AI translation more context. DO NOT TRIGGER for creating a base .phrase.yml (use phrase-strings-config) or for translation Rules and style guides.
 ---
 
 # phrase-key-context
 
-Writes a short description for each translation key from how the key is used in the code, then uploads those descriptions to a Phrase Strings project. Translators, reviewers, and AI translation read the description; a short UI string like "Close" or "Home" is ambiguous without it.
+Makes key descriptions a normal part of the development workflow instead of a one-time job. Translators, reviewers, and AI translation read the description; a short UI string like "Close" or "Home" is ambiguous without it.
 
-**Behavior model:** find keys → gather context → draft → write a reviewable CSV → confirm → upload. Everything before the upload is local and reversible. The upload changes project data, so it only runs after the user confirms (see [Confirm before uploading](#confirm-before-uploading)).
+The skill sets up three things, so that no one has to remember them:
+
+1. **A descriptions file in the repo** (a sidecar CSV, `key_name,comment`), reviewed in pull requests like any other change.
+2. **Description sync in standard CI/CD.** The file is a second push source in `.phrase.yml`, so the push that already syncs your source strings (`phrase push` in CI, or Strings Repo Sync) also syncs the descriptions, without touching translations.
+3. **An agent instruction** in `AGENTS.md` / `CLAUDE.md` / Cursor rules that tells coding agents to add a description whenever they add or change a translation key.
+
+It also **backfills** descriptions for keys that already exist, drafted from their usage in the code.
+
+The skill never uploads to Phrase itself. The upload happens in the pipeline, after a pull request is reviewed and merged.
+
+**Behavior model:** check → propose → write. Inspect the repo, show one combined proposal, then make the edits. Don't ask questions you can answer by reading the repo.
 
 ## References (load on demand)
 
-- [`references/description-guidelines.md`](./references/description-guidelines.md) — what a good description contains, what to leave out, good and bad examples, handling opaque keys, plurals, and long strings.
-- [`references/upload.md`](./references/upload.md) — the descriptions-only upload: options, CSV layout, API call, upload form fallback, the upload summary, and what it never changes.
-- [`references/context-sources.md`](./references/context-sources.md) — where to look for a key's context: usage patterns per i18n library, surrounding code, neighboring keys, screenshots, style guide.
+- [`references/phrase-yml.md`](./references/phrase-yml.md) — the `.phrase.yml` push source for descriptions, the support check, CLI vs Repo Sync, CI steps, and first-run verification.
+- [`references/sidecar-file.md`](./references/sidecar-file.md) — where the file lives, CSV layout, and how to write key names per i18n format.
+- [`references/agent-instruction.md`](./references/agent-instruction.md) — the ready-to-paste instruction for coding agents and where to install it per tool.
+- [`references/description-guidelines.md`](./references/description-guidelines.md) — what a good description contains and leaves out, with examples.
+- [`references/context-sources.md`](./references/context-sources.md) — where to look for a key's context, per i18n library.
+- [`references/upload.md`](./references/upload.md) — how the descriptions-only upload behaves, its summary, and a manual one-off upload.
 
-## What the upload does (and does not do)
+## What the descriptions-only upload does
 
-The descriptions-only upload is a global upload option, `descriptions_only`, plus a modifier, `keep_existing_descriptions`. It is available for CSV and TXT files only.
+Two global upload options, available for CSV and TXT files only:
 
-- It updates **only the description** of keys that **already exist** in the project.
-- It never creates or changes keys, translations, locales, tags, or plural flags. Unknown keys are ignored and reported in the upload summary.
-- An empty description never overwrites an existing one.
-- With `keep_existing_descriptions`, a key that already has a description is never changed. This is the default for this skill.
+- `descriptions_only` updates **only the description** of keys that **already exist** in the project. It never creates or changes keys, translations, locales, tags, or plural flags. Unknown keys are ignored and reported in the upload summary. Empty descriptions never overwrite existing ones.
+- `keep_existing_descriptions` never overwrites a description that is already set. This skill always sets it, so pushing the whole file on every CI run is safe: described keys are left alone, new ones are filled in. It also means a human edit in Phrase is never overwritten.
 
-Not available yet, so don't promise or document it: `phrase push` / `.phrase.yml` support for descriptions-only uploads, and a marker that flags a description as machine-derived (generated descriptions look identical to human-written ones in the product). Until then the review step in this skill is the only guard against wrong descriptions.
+Machine-derived descriptions are **not marked** as such in Phrase yet (a separate feature). The pull request review of the descriptions file is the guard against wrong descriptions.
 
 ## Workflow
 
-### Step 1 — Establish the key set
+### Step 1 — Preflight
 
-Ask for the Phrase project (ID or name) only if you can't find it. Look for an existing `.phrase.yml` at the repo root: it gives `project_id`, `file_format`, and the source locale file. If there is none and the user wants one, hand over to `phrase-strings-config`.
+1. **`.phrase.yml` must exist** at the repo root. If it doesn't, run `phrase-strings-config` first, then come back.
+2. **Find out how pushes happen.** Look at the repo's CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, `bitbucket-pipelines.yml`, `azure-pipelines.yml`, and so on) for a `phrase push` step. If there is none, ask once: is the project synced through **Strings Repo Sync** (Phrase pushes on merge, no CI step needed), or should a CI step be added?
+3. **Check that the installed tooling supports the options.** The CLI and Repo Sync need to accept `descriptions_only` and `keep_existing_descriptions` as push params. See *Support check* in [`references/phrase-yml.md`](./references/phrase-yml.md). **If support is not confirmed, stop before writing any config.** A tool that does not know the options may run a normal upload of the descriptions file, which can create keys and overwrite translations. Tell the user what is missing and offer to do only the backfill (Step 5), which is safe either way.
+4. **Check for an existing descriptions file or agent instruction** from an earlier run, and extend instead of duplicating.
 
-Pick the key set from one of these, in this order:
+### Step 2 — One combined proposal
 
-1. **Phrase project keys (preferred).** The upload can only update keys that exist in the project, so start from what the project holds. Download the source locale as CSV; it has the columns `key_name,<locale>,comment`, so the existing description is in **column 3**:
+Show one message with everything you intend to change, then ask for a single yes:
+
+- the descriptions file path (default `i18n/key-descriptions.csv`, or next to the source locale files; see [`references/sidecar-file.md`](./references/sidecar-file.md)),
+- the `.phrase.yml` block you will add (as an `Edit`, not a rewrite),
+- the CI change (a step to add or edit, or "none: Repo Sync pushes on merge"),
+- the file where the agent instruction goes (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`),
+- how many existing keys lack a description and whether to backfill now.
+
+State plainly what the pipeline will do from then on: it pushes the descriptions file after the source files on every run, updates only the description of keys that already exist and have none, and changes nothing else.
+
+### Step 3 — Declare the push source in `.phrase.yml`
+
+Add the descriptions file as an additional push source, after the existing source(s). Use `Edit` to splice it in. See the block and the rules in [`references/phrase-yml.md`](./references/phrase-yml.md).
+
+Do not set `update_descriptions` on the existing translation sources: a locale file usually has no descriptions, and an empty one would wipe human-written descriptions in Phrase.
+
+### Step 4 — Make CI sync it
+
+- **CLI in CI:** `phrase push` pushes every source in `.phrase.yml`, so an existing push step already syncs the descriptions once the source is declared. Check that the step runs `phrase push --wait` (so the key upload is processed before the descriptions upload), runs on the default branch, and has `PHRASE_ACCESS_TOKEN` from the CI secret store. Edit the step if not.
+- **No push step yet:** add one for the user's CI system. Examples are in `references/phrase-yml.md`. Never write the token into the file.
+- **Repo Sync:** no CI change. Repo Sync reads the same `.phrase.yml` on merge.
+
+### Step 5 — Install the agent instruction
+
+Insert the snippet from [`references/agent-instruction.md`](./references/agent-instruction.md) into the project's agent instruction file, with the descriptions file path and the key naming rule for the detected format filled in. If the file already has a section for it, update that section. Keep the text short; don't paraphrase it into something longer.
+
+### Step 6 — Backfill existing keys
+
+Skip if the user declined. Otherwise draft descriptions for keys that have none.
+
+1. **Key set.** Prefer the Phrase project's own keys, so the descriptions match keys that exist there. With a token, download the source locale as CSV (`key_name,<locale>,comment`, the existing description is in **column 3**):
    ```sh
    export PHRASE_ACCESS_TOKEN=<your-token>   # from app.phrase.com → Profile → OAuth Access Tokens
    phrase locales download <SOURCE_LOCALE_ID> --project_id <PROJECT_ID> --file_format csv > keys.csv
    ```
-   Check `phrase locales download --help` for the exact flags of the installed CLI version. Keys with an empty third column are the candidates.
-2. **Local source locale file** (use `phrase-strings-config` detection rules). Use this when the user has no token or wants to describe keys before they are pushed. Keys not yet in the project will be ignored by the upload, so tell the user to push them first.
+   Check `phrase locales download --help` for the flags of the installed CLI. Candidates are rows with an empty third column. Without a token, use the local source locale file (detection rules in `phrase-strings-config`). Keys not yet in the project are ignored by the upload until they are pushed; the next CI run picks them up.
+2. **Size.** Tell the user the number of candidate keys. Work in batches of about 50, grouped by file or feature. Skip keys with no usage in code and list them. Offer a sample of about 20 first when there are more than about 300 candidates.
+3. **Context and drafting.** Follow [`references/context-sources.md`](./references/context-sources.md) and [`references/description-guidelines.md`](./references/description-guidelines.md). A description says what the translator cannot see in the string; it does not restate it. If a key has no usable usage and an opaque name, skip it instead of guessing.
+4. **Write** the rows into the descriptions file (existing rows are kept, no duplicates) and a review table (`key-descriptions-review.md` in the scratch folder, not the repo) with the key, the description, where it is used, and the skipped keys with reasons.
+5. **Show** a sample and the counts (`N described, M skipped`). The user reviews the diff in the pull request. Do not push to Phrase.
 
-Never put the token in a file, a command line you echo back, or the CSV. Use the environment variable only.
+### Step 7 — Report
 
-Default scope is keys **without a description**. Only include keys that already have a description if the user explicitly asks to refresh them, and then warn that upload keeps existing descriptions unless `keep_existing_descriptions` is turned off (see Step 5).
+Say what changed in the repo (files, config block, CI step, agent instruction), what the pipeline will do on the next run, and what the user should check after the first push (the upload summary, see *First run* in `references/phrase-yml.md`). Mention that descriptions are unreviewed machine output until someone skims them in Phrase Strings.
 
-### Step 2 — Scope and size check
+## Ongoing: adding keys with an agent
 
-Count the candidate keys, then tell the user the number in one line before doing the work. Large projects:
-
-- Work in batches of about 50 keys, grouped by file or feature so the context you read once is reused.
-- Skip keys with no usage in the code, and list them separately instead of inventing a description (they may be dead keys, or used dynamically).
-- Offer a sample first (for example 20 keys) when there are more than about 300 candidates, so the user can judge the quality before the full run.
-
-### Step 3 — Gather context for each key
-
-Follow [`references/context-sources.md`](./references/context-sources.md). In short, for each key:
-
-1. Find where it is used in code (the call site, not just the locale file).
-2. Read the surrounding component or template: what element it renders into (button, heading, tooltip, error), when it is shown, and the conditions around it.
-3. Read the code comments, neighboring keys in the same namespace, and the key name itself.
-4. Check the source text and placeholders (`%{count}`, `{name}`) to explain what they stand for.
-5. If the project has screenshots, a style guide, or product docs the user pointed to, use them. Don't go looking for ones that are not there.
-
-Use only what you actually found. If a key has no usable usage and an opaque name (a hash, a numeric id), do not guess: put it on the skipped list with the reason.
-
-### Step 4 — Draft descriptions
-
-Follow [`references/description-guidelines.md`](./references/description-guidelines.md). The rule that matters most: **a description says what the translator cannot see in the string** (where it appears, what it does, what a placeholder is, why a word is ambiguous). It does not restate the string. "Button label" for the key `cart.checkout` is a restatement; "Button on the cart page that starts payment. Verb, not noun." is context.
-
-Keep each description to one or two sentences, in the source language of the project, plain text with no markup.
-
-### Step 5 — Write the descriptions file
-
-Write two files in a scratch folder, not in the user's source tree unless they ask:
-
-- `key-descriptions.csv` — the file that will be uploaded. Two columns, `key_name,comment`, no header row. Quote every field that contains a comma, quote, or newline (standard CSV, double quotes doubled). One row per key, no duplicates, UTF-8.
-- `key-descriptions-review.md` — a table for the user (key, description, where it was used) plus the skipped keys and the reason for each. The review file is where the user checks your work; the CSV is for Phrase.
-
-Show the user a sample of the table in chat and a count (`N described, M skipped`). If the user wants descriptions written into source files too (for formats that carry comments, like `.strings`, Android XML, or PO), do that only on request and only as a separate, explicit step.
-
-For the exact CSV rules and examples see [`references/upload.md`](./references/upload.md).
-
-### Confirm before uploading
-
-An upload changes the project. **Do not upload until the user has seen the review file and said yes**, and state all of this in one message before asking:
-
-- **Project:** name and ID, and the **branch** if the project uses branches.
-- **Number of keys** that will receive a description, and that the descriptions were machine-generated from the code and have **not** been human-reviewed.
-- **What happens to existing descriptions:** by default `keep_existing_descriptions` is on, so keys that already have a description are left alone.
-- **What will not change:** translations, keys, tags, locales, plural flags.
-- **Unknown keys** will be ignored, not created.
-- **Not marked as machine-derived** in the product yet, and there is no one-step undo: reverting means uploading old descriptions again, so keep the downloaded `keys.csv` as a backup.
-
-Do not turn off `keep_existing_descriptions` unless the user asked to overwrite existing descriptions, and then ask once more, naming how many existing descriptions would be replaced.
-
-If the user has no token, or the project is a production project and they are unsure, offer the manual path instead: they upload the CSV themselves through the upload form (see `references/upload.md`).
-
-### Step 6 — Upload
-
-Run the descriptions-only upload as described in [`references/upload.md`](./references/upload.md) (API call, or the upload form for the user to do themselves). Do not use `phrase push` for this yet: the CLI and `.phrase.yml` have no descriptions-only option.
-
-### Step 7 — Verify and report
-
-Read the upload summary and report it faithfully: how many keys were updated, how many unknown keys were ignored (list them), and anything that failed. If the summary shows unexpected numbers, say so and stop; do not retry blindly. Spot-check two or three keys in the project to confirm the descriptions landed, then report:
-
-- keys described, keys skipped (and why), keys ignored by the upload,
-- where the CSV and review file are,
-- that the descriptions are unreviewed machine output and should be skimmed in Phrase Strings.
-
-## Update mode
-
-Run the skill again later to cover new keys: download the keys CSV again (Step 1), and describe only keys whose description is empty. Keep the default `keep_existing_descriptions`. To refresh a description whose usage changed, the user has to ask for that key by name, and the upload then needs `keep_existing_descriptions` off for that file only.
+Once the instruction is installed, whenever an agent adds or changes a translation key it also adds a row to the descriptions file, written from how the key is used. The row travels in the same pull request as the key, and the next pipeline run pushes it. When this skill is invoked on a repo that already has the setup, check that the instruction is still present and that recent keys have rows; backfill only the missing ones.
 
 ## Rules
 
 - Never invent facts. If you can't tell what a key is for, skip it and say so.
-- Never overwrite a human-written description by default.
-- Never include customer data, real user names, emails, or secrets that appear in code or test fixtures in a description. Describe the role ("the user's display name"), not an example from real data.
-- Never upload without the confirmation above. A previous "yes" does not cover a later upload with different keys or a different project.
-- Don't document or use CLI flags for descriptions-only uploads: they do not exist yet.
+- Never overwrite a human-written description. Never remove `keep_existing_descriptions` from the config. If the user wants to refresh a description, tell them to edit it in Phrase, or to run a one-off manual upload (`references/upload.md`).
+- Never write a push source that uses `descriptions_only` unless the support check passed.
+- Never put the access token in `.phrase.yml`, CI files, or the descriptions file.
+- Never include customer data, real user names, emails, or secrets from code or fixtures in a description. Describe the role ("the user's display name"), not an example from real data.
+- Never push to Phrase or run `phrase push` from this skill. A one-off manual upload is the user's decision (see `references/upload.md`).
