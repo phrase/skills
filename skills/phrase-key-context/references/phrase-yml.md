@@ -21,7 +21,7 @@ phrase:
         params:
           file_format: csv
           descriptions_only: true
-          keep_existing_descriptions: true
+          keep_existing_descriptions: true   # omit only if the user chose "the repo wins"
 ```
 
 Rules:
@@ -78,11 +78,14 @@ Adapt the trigger and install step to the project; the same two lines (`PHRASE_A
 
 No CI step. Repo Sync pushes on merge using the same file. The descriptions file must be in the synced repository and branch.
 
-## Why re-pushing the whole file is safe
+## Re-pushing the whole file on every run
 
-With `keep_existing_descriptions`, a row for a key that already has a description does nothing, and a row for a key that is not in the project yet is ignored and reported. So the file can grow and be pushed on every run: new keys get their description on the first run after they exist in Phrase.
+Rows with an empty description do nothing, and rows for keys that are not in the project yet are ignored and reported. So the file can contain every key in the code and be pushed on every run: a new key gets its description on the first run after the key exists in Phrase.
 
-The other side of this: **editing a row for a key that already has a description in Phrase does not change it.** Edit it in Phrase, or do a one-off manual upload without `keep_existing_descriptions` (see `upload.md`).
+What an existing description in Phrase does next depends on the user's choice:
+
+- **`keep_existing_descriptions: true`:** a row for a key that already has a description in Phrase changes nothing. Editing that row in the repo has no effect; edit it in Phrase, or do a one-off manual upload without the flag (see `upload.md`).
+- **Without it ("the repo wins"):** each push overwrites the description in Phrase with the CSV text. Edits made in Phrase are lost on the next push. Only use it after the file was seeded from Phrase.
 
 ## First run
 

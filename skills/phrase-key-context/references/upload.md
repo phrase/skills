@@ -9,7 +9,7 @@ Facts below come from the implementation of STRINGS-5058 (strings-app PR 20025, 
 | Option | Effect |
 |---|---|
 | `descriptions_only` | Updates only the description of keys that already exist. Forces description updates on and all other update options off; other flags can't override it. |
-| `keep_existing_descriptions` | Never overwrite a description that is already set; only keys with an empty description are updated. This skill sets it by default. |
+| `keep_existing_descriptions` | Never overwrite a description that is already set; only keys with an empty description are updated. The skill sets it by default; the user may choose to leave it off so that the repo wins. |
 
 - **Formats:** `csv` and `txt` only. Any other `file_format` is rejected with a 422 that names `descriptions_only`.
 - **Never changed:** keys, translations, locales, tags, plural flags, and any other key attribute. Unknown keys are not created; they are counted as ignored in the upload summary.

@@ -1,6 +1,6 @@
 # The descriptions file
 
-A CSV in the repo with one row per key: `key_name,comment`. It is the single place where descriptions live, so agents, reviewers, and the pipeline all see the same thing.
+A CSV in the repo with one row per translation key used in the code: `key_name,comment`. It is the single place where descriptions live (the repo is the source of truth), so agents, reviewers, and the pipeline all see the same thing. Keys whose description is unknown stay in the file with an empty description.
 
 ## Location and name
 
@@ -16,8 +16,11 @@ inbox.unread_count,"Badge in the inbox header. {count} is the number of unread m
 
 - UTF-8, comma separated, **no header row**, two columns: key name, description.
 - Quote any field containing a comma, a quote, or a line break; double the quote character inside.
-- One row per key, no duplicates. Keep rows sorted by key so diffs stay small.
-- A row without a description does nothing; don't add them.
+- One row per key found in the code, no duplicates. Keep rows sorted by key so diffs stay small.
+- Empty descriptions are allowed (`cart.coupon_hint,`). They mean "key exists, description not written yet". The upload ignores them, and they never clear a description in Phrase.
+- Remove the row when the key is removed from the code.
+- Rows seeded from Phrase are kept verbatim; generated rows follow the description guidelines.
+- A third column can be added later (for example a reviewed flag) without breaking the upload, because the description column is configurable.
 - Only CSV and TXT work with the descriptions-only options.
 
 ## Key names
