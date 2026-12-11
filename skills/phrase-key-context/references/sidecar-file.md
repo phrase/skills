@@ -39,7 +39,7 @@ Use it to read the existing descriptions. Then keep only the keys the code uses,
 
 ## Key names
 
-The key name must match the key name **in the Phrase project**, because the upload only updates keys that already exist. In the downloaded Strings JSON the top-level property names are the key names Phrase uses.
+The key name must match the key name **in the Phrase project**, because the upload only updates keys that already exist. In the downloaded Strings JSON the top-level property names are the key names Phrase uses. Compare them with the code's key set after seeding (Step 5 of `SKILL.md`): a name that differs is silently ignored by the upload.
 
 | Source format | Key name in Phrase |
 |---|---|
@@ -53,7 +53,7 @@ The key name must match the key name **in the Phrase project**, because the uplo
 
 If the source push uses `translation_key_prefix`, the keys in Phrase carry that prefix. Use the prefixed names in the descriptions file. If the first push reports many ignored keys, the names don't match: compare them with the key names in the download.
 
-**Plural keys:** use the name Phrase lists the key under. In the Strings JSON download a plural key appears once, with `"plural": true`, so check how the download names it (for i18next, probably the base name without the `_one` / `_other` suffix) and write one entry for it. Updating the description doesn't change the plural flag.
+**Plural keys:** Phrase names plural keys differently depending on the project's format and settings. In one project the download lists `cart.item_count_one` and `cart.item_count_other` as separate keys, in another a plural key appears once under the base name with `"plural": true`. **Don't assume a rule: read it from the download** and write one entry for each key name exactly as the download lists it. Updating a description never changes the plural flag. Only after this check, write the rule into the agent instruction (the `<PLURAL_RULE>` placeholder).
 
 ## Review
 

@@ -1,6 +1,6 @@
 # Agent instruction for new keys
 
-A short instruction that makes coding agents add a description whenever they add or change a translation key. Install it where the project's agents read their instructions. Fill in the two placeholders from what you found in the repo.
+A short instruction that makes coding agents add a description whenever they add or change a translation key. Install it where the project's agents read their instructions. Fill in the placeholders from what you found in the repo and in the Phrase download.
 
 ## Snippet
 
@@ -13,7 +13,7 @@ in the same change. It has one entry for every translation key in the code.
 - One entry per key, on one line, sorted by key:
   `"key.name": {"key": {"description": "..."}}`. Valid JSON, UTF-8. Add nothing
   else to an entry: no translations, no tags.
-- Key name: <KEY_NAME_RULE>.
+- Key name: <KEY_NAME_RULE>. Plural keys: <PLURAL_RULE>.
 - Write the description from how the key is used in the code you just wrote or
   read, not from the text of the string. Say where and when it appears, what kind
   of text it is (button, heading, error, tooltip), what placeholders stand for,
@@ -23,7 +23,7 @@ in the same change. It has one entry for every translation key in the code.
   description empty (`""`). Don't guess.
 - Remove the entry when you remove the key.
 - Don't change the description of an existing key unless its meaning changed.
-- This file is pushed to Phrase Strings by the pipeline and replaces the
+- This file is pushed to Phrase Strings by <SYNC_NOTE> and replaces the
   descriptions there. Edit descriptions here, not in Phrase.
 ```
 
@@ -31,6 +31,8 @@ Placeholders:
 
 - `<DESCRIPTIONS_FILE>`: the path chosen in `sidecar-file.md`.
 - `<KEY_NAME_RULE>`: the rule for the detected format from the table in `sidecar-file.md`, for example "the dotted path without the locale root".
+- `<PLURAL_RULE>`: how plural keys are named **in the Phrase download** (for example "one entry per suffix, `cart.item_count_one` and `cart.item_count_other`", or "one entry under the base name"). Fill it only after the key comparison in Step 5; if there are no plural keys, write "none in this project".
+- `<SYNC_NOTE>`: the sync mechanism found in preflight: "the CI pipeline (`phrase push`)" or "Strings Repo Sync on merge".
 
 Keep the snippet this short. Agents follow short rules more reliably, and details live in the skill and its references.
 
