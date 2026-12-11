@@ -63,6 +63,7 @@ Show one message with everything you intend to change, then ask for a single yes
 - what CI does today and whether it will pick up the file (an existing `phrase push` step, or Repo Sync), and that the skill will not edit CI files unless asked,
 - the file where the agent instruction goes (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`),
 - what preflight found: where the token came from (not its value), that the API answers, the project and the source locale ID,
+- the language descriptions will be written in (detected from the existing descriptions in Step 5; say it is a guess until seeding is done, and let the user change it),
 - how many translation keys the code uses, and that you will seed the file with the descriptions Phrase already has, compare the key names, then backfill the rest.
 
 State plainly what the pipeline will do from then on: it pushes the descriptions file after the source files on every run and updates only the descriptions of keys that already exist. It changes nothing else: no keys, translations, tags, or locales. **Say that descriptions in the file replace the ones in Phrase, so edits made in Phrase Strings are lost on the next push**, and get the user's yes to that explicitly.
@@ -103,7 +104,8 @@ The file holds **one entry for every translation key found in the code**, includ
    - **in code, not in Phrase:** their entries stay in the file; the upload ignores them until the key exists in Phrase (for example `cart.gift_wrap` before the next source push);
    - **in Phrase, not in code:** no entry; may be unused keys;
    - **naming differences**, especially plurals: use the names exactly as the download lists them (see *Plural keys* in `sidecar-file.md`). Derive the plural rule from the download, not from assumptions, and use that rule in the agent instruction (Step 6).
-4. **Backfill.** For entries that are still empty, draft a description from the code. Tell the user the number of empty entries first. Work in batches of about 50, grouped by file or feature, and offer a sample of about 20 first when there are more than about 300. Follow [`references/context-sources.md`](./references/context-sources.md) and [`references/description-guidelines.md`](./references/description-guidelines.md). A description says what the translator cannot see in the string; it does not restate it. If a key has no usable usage and an opaque name, leave the entry empty instead of guessing.
+4. **Detect the description language.** From the seeded descriptions, determine the language they are written in. If most are in one language, use it for all new descriptions, even when the source strings are in another one, and tell the user (`Existing descriptions are in German; new ones will be too`). If they are mixed, or there are none, use the source language and say so. The user can override. Use the result as `<DESCRIPTION_LANGUAGE>` in Step 6.
+5. **Backfill.** For entries that are still empty, draft a description from the code. Tell the user the number of empty entries first. Work in batches of about 50, grouped by file or feature, and offer a sample of about 20 first when there are more than about 300. Follow [`references/context-sources.md`](./references/context-sources.md) and [`references/description-guidelines.md`](./references/description-guidelines.md). A description says what the translator cannot see in the string; it does not restate it. If a key has no usable usage and an opaque name, leave the entry empty instead of guessing.
 
 Write the file sorted by key, no duplicates, no translations, one entry per line. Check that it is valid JSON (`jq empty <file>`).
 
@@ -111,7 +113,7 @@ Write the file sorted by key, no duplicates, no translations, one entry per line
 
 ### Step 6 — Install the agent instruction
 
-Insert the snippet from [`references/agent-instruction.md`](./references/agent-instruction.md) into the project's agent instruction file, with the descriptions file path, the key naming rule, the plural rule from the key comparison in Step 5, and the sync mechanism found in preflight filled in. If the file already has a section for it, update that section. Keep the text short; don't paraphrase it into something longer.
+Insert the snippet from [`references/agent-instruction.md`](./references/agent-instruction.md) into the project's agent instruction file, with the descriptions file path, the key naming rule, the description language from Step 5, the plural rule from the key comparison in Step 5, and the sync mechanism found in preflight filled in. If the file already has a section for it, update that section. Keep the text short; don't paraphrase it into something longer.
 
 ### Step 7 — Report
 

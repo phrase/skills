@@ -17,7 +17,8 @@ in the same change. It has one entry for every translation key in the code.
 - Write the description from how the key is used in the code you just wrote or
   read, not from the text of the string. Say where and when it appears, what kind
   of text it is (button, heading, error, tooltip), what placeholders stand for,
-  and any ambiguity ("Close" as a verb, not "near"). One or two sentences.
+  and any ambiguity ("Close" as a verb, not "near"). One or two sentences,
+  written in <DESCRIPTION_LANGUAGE>.
 - Don't restate the string. Don't include real names, emails, or other real data.
 - If you can't tell what the key is for, still add the entry and leave the
   description empty (`""`). Don't guess.
@@ -32,6 +33,7 @@ Placeholders:
 - `<DESCRIPTIONS_FILE>`: the path chosen in `sidecar-file.md`.
 - `<KEY_NAME_RULE>`: the rule for the detected format from the table in `sidecar-file.md`, for example "the dotted path without the locale root".
 - `<PLURAL_RULE>`: how plural keys are named **in the Phrase download** (for example "one entry per suffix, `cart.item_count_one` and `cart.item_count_other`", or "one entry under the base name"). Fill it only after the key comparison in Step 5; if there are no plural keys, write "none in this project".
+- `<DESCRIPTION_LANGUAGE>`: the language of the existing descriptions, as detected in Step 5 and confirmed by the user (for example "German, like the existing descriptions"). If the project has no descriptions yet, the source language of the strings.
 - `<SYNC_NOTE>`: the sync mechanism found in preflight: "the CI pipeline (`phrase push`)" or "Strings Repo Sync on merge".
 
 Keep the snippet this short. Agents follow short rules more reliably, and details live in the skill and its references.

@@ -23,7 +23,7 @@ Pick what applies, in this order of value:
 
 ## Format
 
-- One or two sentences, plain text, the project's source language.
+- One or two sentences, plain text, in the language of the project's existing descriptions. If there are none yet, the source language of the strings. Never mix languages within the file.
 - No markdown, no quotes around the whole description, no trailing "etc.".
 - Under about 200 characters where possible. Long descriptions add noise and cost for AI translation.
 
@@ -45,4 +45,4 @@ Pick what applies, in this order of value:
 - **Keys used in several places:** describe the shared meaning and note the variants ("Used on the cart page and in the order summary").
 - **Keys with no usage found:** don't describe. They may be dead or dynamically built (`t("status." + state)`). Say so in the review file; for dynamic keys, say which code builds them.
 - **Strings that are only a placeholder** (`{brand}`, `%s`): say what is substituted.
-- **Existing descriptions in a different language or format:** leave them alone (the upload keeps them by default).
+- **Existing descriptions in a different language than the strings** (for example German descriptions on English strings): keep them as they are and write new ones in that same language. Don't translate or rewrite existing ones. The file replaces the descriptions in Phrase on every push, so a mixed file would leave mixed descriptions there.
