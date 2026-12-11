@@ -1,6 +1,6 @@
 ---
 name: phrase-key-context
-description: Set up automatic key context (descriptions) for Phrase Strings. Keeps key descriptions in a Strings JSON file in the repo, syncs them to Phrase Strings during normal CI/CD through the Phrase CLI or Strings Repo Sync (configured in .phrase.yml), and makes coding agents add a description whenever they add a translation key. Also generates descriptions for existing undescribed keys from how they are used in the code. TRIGGER when the user wants key descriptions or key context generated, synced, or kept up to date, wants agents to describe new keys, or wants to give translators or AI translation more context. DO NOT TRIGGER for creating a base .phrase.yml (use phrase-strings-config) or for translation Rules and style guides.
+description: Set up automatic key context (descriptions) for Phrase Strings. Keeps key descriptions in a Strings JSON file in the repo, syncs them to Phrase Strings through the existing CI/CD (Phrase CLI or Strings Repo Sync, configured in .phrase.yml), and makes coding agents add a description whenever they add a translation key. Also generates descriptions for existing undescribed keys from how they are used in the code. TRIGGER when the user wants key descriptions or key context generated, synced, or kept up to date, wants agents to describe new keys, or wants to give translators or AI translation more context. DO NOT TRIGGER for creating a base .phrase.yml (use phrase-strings-config) or for translation Rules and style guides.
 ---
 
 # phrase-key-context
@@ -10,7 +10,7 @@ Makes key descriptions a normal part of the development workflow instead of a on
 The skill sets up three things, so that no one has to remember them:
 
 1. **A descriptions file in the repo** (a key-only Strings JSON file) with one entry per translation key found in the code, reviewed in pull requests like any other change. The repo is the source of truth for descriptions.
-2. **Description sync in standard CI/CD.** The file is a second push source in `.phrase.yml`, so the push that already syncs your source strings (`phrase push` in CI, or Strings Repo Sync) also syncs the descriptions, without touching translations.
+2. **Description sync through the existing CI/CD.** The file is a second push source in `.phrase.yml`, so the push that already syncs your source strings (`phrase push` in CI, or Strings Repo Sync) also syncs the descriptions, without touching translations. The skill only declares the source. It does not create or edit CI/CD files on its own; it checks them, reports, and changes them only if the user asks.
 3. **An agent instruction** in `AGENTS.md` / `CLAUDE.md` / Cursor rules that tells coding agents to add a description whenever they add or change a translation key.
 
 It also **seeds** the file with the descriptions that already exist in Phrase, then **backfills** the keys that have none, drafted from their usage in the code. Some keys may stay empty when the code gives no usable context.
@@ -47,7 +47,7 @@ Machine-derived descriptions are **not marked** as such in Phrase yet (a separat
 ### Step 1 — Preflight
 
 1. **`.phrase.yml` must exist** at the repo root. If it doesn't, run `phrase-strings-config` first, then come back.
-2. **Find out how pushes happen.** Look at the repo's CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, `bitbucket-pipelines.yml`, `azure-pipelines.yml`, and so on) for a `phrase push` step. If there is none, ask once: is the project synced through **Strings Repo Sync** (Phrase pushes on merge, no CI step needed), or should a CI step be added?
+2. **Find out how pushes happen.** Look at the repo's CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, `bitbucket-pipelines.yml`, `azure-pipelines.yml`, and so on) for a `phrase push` step. If there is none, ask once whether the project is synced through **Strings Repo Sync** (Phrase pushes on merge, no CI step needed) or in some other way. Read only; this step changes nothing.
 3. **Check for an existing descriptions file or agent instruction** from an earlier run, and extend instead of duplicating.
 4. **Find the token, and never print it.** Look for `PHRASE_ACCESS_TOKEN` in the environment, then in `.env` / `.env.local`. Read only that variable. Before reading a `.env`, check that git ignores it (`git check-ignore .env`) and warn the user if it doesn't. Never echo the token, put it in a command line you show, or write it to a file.
 5. **Check the API and resolve the ids**, so the proposal states facts instead of asking questions. With the token, run `phrase locales list --project_id <PROJECT_ID>` (add `--host <URL>` if the project is not on the default EU host). This confirms the token works and the API answers, that the `project_id` from `.phrase.yml` exists, and gives the **source locale ID** (the default locale, or the one the source push uses). If the call fails (bad token, wrong host, server error), say so in the proposal: seeding is not possible until it works (see Step 5).
@@ -60,7 +60,7 @@ Show one message with everything you intend to change, then ask for a single yes
 
 - the descriptions file path (default `i18n/key-descriptions.json`, or next to the source locale files; see [`references/sidecar-file.md`](./references/sidecar-file.md)),
 - the `.phrase.yml` block you will add (as an `Edit`, not a rewrite),
-- the CI change (a step to add or edit, or "none: Repo Sync pushes on merge"),
+- what CI does today and whether it will pick up the file (an existing `phrase push` step, or Repo Sync), and that the skill will not edit CI files unless asked,
 - the file where the agent instruction goes (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`),
 - what preflight found: where the token came from (not its value), that the API answers, the project and the source locale ID,
 - how many translation keys the code uses, and that you will seed the file with the descriptions Phrase already has, compare the key names, then backfill the rest.
@@ -73,11 +73,15 @@ Add the descriptions file as an additional push source, after the existing sourc
 
 Do not set `update_descriptions` on the existing translation sources: a locale file usually has no descriptions, and an empty one would wipe human-written descriptions in Phrase.
 
-### Step 4 — Make CI sync it
+### Step 4 — Check that CI will sync it
 
-- **CLI in CI:** `phrase push` pushes every source in `.phrase.yml`, so an existing push step already syncs the descriptions once the source is declared. Check that the step runs `phrase push --wait` (so the key upload is processed before the descriptions upload), runs on the default branch, and has `PHRASE_ACCESS_TOKEN` from the CI secret store. Edit the step if not.
-- **No push step yet:** add one for the user's CI system. Examples are in `references/phrase-yml.md`. Never write the token into the file.
-- **Repo Sync:** no CI change. Repo Sync reads the same `.phrase.yml` on merge.
+Read only; don't edit CI files in this step. Work out whether the next pipeline run will push the descriptions file, and write down the result for the report (Step 7).
+
+- **CLI in CI:** `phrase push` pushes every source in `.phrase.yml`, so an existing push step already syncs the descriptions once the source is declared. Check that the step runs `phrase push --wait` (so the key upload is processed before the descriptions upload), runs on the default branch, and has `PHRASE_ACCESS_TOKEN` from the CI secret store. If something is missing, list it.
+- **No push step yet:** say so. The descriptions are not synced until someone adds one.
+- **Repo Sync:** nothing to check in CI. Repo Sync reads the same `.phrase.yml` on merge.
+
+If the user asks you to make a CI change, show the exact edit first and apply it only after they agree. Examples are in `references/phrase-yml.md`. Never write the token into the file.
 
 ### Step 5 — Seed, compare, and backfill the descriptions file
 
@@ -111,7 +115,7 @@ Insert the snippet from [`references/agent-instruction.md`](./references/agent-i
 
 ### Step 7 — Report
 
-Say what changed in the repo (files, config block, CI step, agent instruction), the counts from Step 5, the key comparison, what the pipeline will do on the next run, and what the user should check after the first push (the upload summary, see *First run* in `references/phrase-yml.md`). Mention that descriptions are unreviewed machine output until someone skims them in Phrase Strings, and that edits made in Phrase are replaced by the file on the next push.
+Say what changed in the repo (files, config block, agent instruction), the counts from Step 5, the key comparison, what CI does today with the file (from Step 4) and what is missing, with an offer to make that CI change if the user wants it, what the pipeline will do on the next run, and what the user should check after the first push (the upload summary, see *First run* in `references/phrase-yml.md`). Mention that descriptions are unreviewed machine output until someone skims them in Phrase Strings, and that edits made in Phrase are replaced by the file on the next push.
 
 **Offer a test upload:** if the user has a test or local Phrase project (not production), offer to run the first-run check with a confirmed one-off upload (see [`references/upload.md`](./references/upload.md)). Name the project, the branch, and the number of keys, and wait for a clear yes. Then report the upload summary faithfully.
 
@@ -127,6 +131,7 @@ When this skill runs on a repo that already has the setup, check that the instru
 - Never overwrite text that is already in the descriptions file, and never regenerate a seeded entry.
 - Never put translations, tags, or any other attribute in the descriptions file. Only `key.description`.
 - Never set `update_descriptions: true` on a source that is not the descriptions file.
+- Never create or edit CI/CD files (workflows, pipeline configs) unless the user asks, and only after showing the exact change.
 - Never put the access token in `.phrase.yml`, CI files, or the descriptions file.
 - Never include customer data, real user names, emails, or secrets from code or fixtures in a description. Describe the role ("the user's display name"), not an example from real data.
 - Never push to Phrase or run `phrase push` from this skill. The only exception is a one-off upload the user confirmed in this run, for a project they named as a test project (see `references/upload.md`).

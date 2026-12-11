@@ -46,7 +46,7 @@ npx skills add phrase/skills
 
 | Skill | Description |
 |-------|-------------|
-| [phrase-key-context](skills/phrase-key-context/SKILL.md) | Make key descriptions part of your workflow: keeps them in a file in the repo, syncs them to Phrase Strings in CI/CD through `.phrase.yml` (CLI or Repo Sync), and has coding agents add a description for every new key. Also drafts descriptions for existing keys from code usage. |
+| [phrase-key-context](skills/phrase-key-context/SKILL.md) | Make key descriptions part of your workflow: keeps them in a file in the repo, syncs them to Phrase Strings through your existing CI/CD via `.phrase.yml` (CLI or Repo Sync; it reports on CI but doesn't edit it unasked), and has coding agents add a description for every new key. Also drafts descriptions for existing keys from code usage. |
 | [phrase-rule-extractor](skills/phrase-rule-extractor/SKILL.md) | Derive translation Rules that also work as Phrase AI checks from your source files and reference translations. Writes the Rules and a TBX file for your Term Base, then tests and improves the Rules. |
 | [phrase-strings-config](skills/phrase-strings-config/SKILL.md) | Generate a `.phrase.yml` config file for the Phrase CLI and Strings Repo Sync. Detects i18n format and locale file paths. |
 | [style-guide-content-groups](skills/style-guide-content-groups/SKILL.md) | Split one style guide into per-content-group style guides (a shared Universal guide plus one per group), with an optional optimized preview of the rules a platform will extract. Detects hidden content groups, consolidates under language conventions, and separates terminology. |

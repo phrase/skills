@@ -36,6 +36,8 @@ Rules:
 
 ## CLI in CI
 
+The skill checks CI and reports; it does not edit CI files unless the user asks (and then shows the exact change first).
+
 `phrase push` uploads every source in `.phrase.yml`, so no extra command is needed. Use:
 
 ```sh
@@ -44,7 +46,7 @@ phrase push --wait
 
 `--wait` blocks until each upload is processed, so the source keys exist before the descriptions upload runs. Run it on the default branch (or on whatever branches already push strings) with `PHRASE_ACCESS_TOKEN` from the CI secret store.
 
-If there is no push step yet, add one in the repo's CI system. The skeleton, for GitHub Actions:
+If there is no push step and the user asks for one, this is the skeleton for GitHub Actions:
 
 ```yaml
 name: Sync strings to Phrase
