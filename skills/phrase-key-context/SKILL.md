@@ -1,6 +1,6 @@
 ---
 name: phrase-key-context
-description: Set up automatic key context (descriptions) for Phrase Strings. Keeps key descriptions in a file in the repo, syncs them to Phrase Strings during normal CI/CD through the Phrase CLI or Strings Repo Sync (configured in .phrase.yml), and makes coding agents add a description whenever they add a translation key. Also generates descriptions for existing undescribed keys from how they are used in the code. TRIGGER when the user wants key descriptions or key context generated, synced, or kept up to date, wants agents to describe new keys, or wants to give translators or AI translation more context. DO NOT TRIGGER for creating a base .phrase.yml (use phrase-strings-config) or for translation Rules and style guides.
+description: Set up automatic key context (descriptions) for Phrase Strings. Keeps key descriptions in a Strings JSON file in the repo, syncs them to Phrase Strings during normal CI/CD through the Phrase CLI or Strings Repo Sync (configured in .phrase.yml), and makes coding agents add a description whenever they add a translation key. Also generates descriptions for existing undescribed keys from how they are used in the code. TRIGGER when the user wants key descriptions or key context generated, synced, or kept up to date, wants agents to describe new keys, or wants to give translators or AI translation more context. DO NOT TRIGGER for creating a base .phrase.yml (use phrase-strings-config) or for translation Rules and style guides.
 ---
 
 # phrase-key-context
@@ -9,7 +9,7 @@ Makes key descriptions a normal part of the development workflow instead of a on
 
 The skill sets up three things, so that no one has to remember them:
 
-1. **A descriptions file in the repo** (a sidecar CSV, `key_name,comment`) with one row per translation key found in the code, reviewed in pull requests like any other change. The repo is the source of truth for descriptions.
+1. **A descriptions file in the repo** (a key-only Strings JSON file) with one entry per translation key found in the code, reviewed in pull requests like any other change. The repo is the source of truth for descriptions.
 2. **Description sync in standard CI/CD.** The file is a second push source in `.phrase.yml`, so the push that already syncs your source strings (`phrase push` in CI, or Strings Repo Sync) also syncs the descriptions, without touching translations.
 3. **An agent instruction** in `AGENTS.md` / `CLAUDE.md` / Cursor rules that tells coding agents to add a description whenever they add or change a translation key.
 
@@ -21,8 +21,8 @@ The skill never uploads to Phrase itself. The upload happens in the pipeline, af
 
 ## References (load on demand)
 
-- [`references/phrase-yml.md`](./references/phrase-yml.md) — the `.phrase.yml` push source for descriptions, the support check, CLI vs Repo Sync, CI steps, and first-run verification.
-- [`references/sidecar-file.md`](./references/sidecar-file.md) — where the file lives, CSV layout, and how to write key names per i18n format.
+- [`references/phrase-yml.md`](./references/phrase-yml.md) — the `.phrase.yml` push source for descriptions, CLI vs Repo Sync, CI steps, and first-run verification.
+- [`references/sidecar-file.md`](./references/sidecar-file.md) — where the file lives, its Strings JSON layout, and how to write key names per i18n format.
 - [`references/agent-instruction.md`](./references/agent-instruction.md) — the ready-to-paste instruction for coding agents and where to install it per tool.
 - [`references/description-guidelines.md`](./references/description-guidelines.md) — what a good description contains and leaves out, with examples.
 - [`references/context-sources.md`](./references/context-sources.md) — where to look for a key's context, per i18n library.
@@ -30,21 +30,17 @@ The skill never uploads to Phrase itself. The upload happens in the pipeline, af
 
 ## What the descriptions-only upload does
 
-Two global upload options, available for CSV and TXT files only:
+A **Strings JSON** file in which **no key has translations** is treated by Phrase Strings as a descriptions-only upload, as long as the upload has `update_descriptions` on. There is no dedicated option. Such an upload:
 
-- `descriptions_only` updates **only the description** of keys that **already exist** in the project. It never creates or changes keys, translations, locales, tags, or plural flags. Unknown keys are ignored and reported in the upload summary. Empty descriptions never overwrite existing ones, so a row with an empty description does nothing.
-- `keep_existing_descriptions` never overwrites a description that is already set in Phrase.
+- updates **only the description** of keys that **already exist** in the project, and never creates or changes keys, translations, locales, tags, or plural flags. Unknown keys are ignored and reported in the upload summary;
+- never lets an empty description overwrite an existing one, so an entry with an empty description does nothing;
+- **overwrites** a description that is already set in Phrase, whenever the file has different non-empty text for that key.
 
-Whether to set `keep_existing_descriptions` is the user's choice (Step 2):
+So **the repo wins**: descriptions are edited in the repo, and a description someone edits in Phrase is replaced on the next push of the file. That is why seeding the file from Phrase first (Step 6) matters. An option to keep descriptions that are already set in Phrase is postponed; it doesn't exist yet. Don't promise it.
 
-| | `keep_existing_descriptions: true` (default) | omitted / `false` |
-|---|---|---|
-| Key has no description in Phrase | filled from the CSV | filled from the CSV |
-| Key has a description in Phrase, CSV row has text | **Phrase is kept**; changing the row has no effect | **overwritten** with the CSV text on every push |
-| Edited in Phrase by a human | safe | **lost on the next push** |
-| Repo is the source of truth | only for keys without a description in Phrase | fully |
+**One key with translations turns the whole upload into a regular upload** that creates keys and translations. The file must never contain translations (see [`references/sidecar-file.md`](./references/sidecar-file.md)).
 
-Machine-derived descriptions are **not marked** as such in Phrase yet (a separate feature). The pull request review of the descriptions file is the guard against wrong descriptions. When Phrase gets a human-reviewed marker, it can become a column in the CSV and the overwrite rule can follow it.
+Machine-derived descriptions are **not marked** as such in Phrase yet (a separate feature). The pull request review of the descriptions file is the guard against wrong descriptions. When Phrase gets a human-reviewed marker, it can become a field in the file and the overwrite rule can follow it.
 
 ## Workflow
 
@@ -52,31 +48,26 @@ Machine-derived descriptions are **not marked** as such in Phrase yet (a separat
 
 1. **`.phrase.yml` must exist** at the repo root. If it doesn't, run `phrase-strings-config` first, then come back.
 2. **Find out how pushes happen.** Look at the repo's CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, `bitbucket-pipelines.yml`, `azure-pipelines.yml`, and so on) for a `phrase push` step. If there is none, ask once: is the project synced through **Strings Repo Sync** (Phrase pushes on merge, no CI step needed), or should a CI step be added?
-3. **Check that the installed tooling supports the options.** The CLI and Repo Sync need to accept `descriptions_only` and `keep_existing_descriptions` as push params. See *Support check* in [`references/phrase-yml.md`](./references/phrase-yml.md). **If support is not confirmed, stop before writing any config.** A tool that does not know the options may run a normal upload of the descriptions file, which can create keys and overwrite translations. Tell the user what is missing and offer to do only the seeding and backfill (Step 6), which is safe either way.
-4. **Check for an existing descriptions file or agent instruction** from an earlier run, and extend instead of duplicating.
-5. **Check for a token** (`PHRASE_ACCESS_TOKEN` in the environment). Seeding (Step 6) needs it.
+3. **Check for an existing descriptions file or agent instruction** from an earlier run, and extend instead of duplicating.
+4. **Check for a token** (`PHRASE_ACCESS_TOKEN` in the environment). Seeding (Step 6) needs it.
+
+The push source uses only the long-standing `file_format` and `update_descriptions` params, so the CLI and Repo Sync need no new options. What matters is that the Phrase Strings version has the descriptions-only upload for key-only Strings JSON files. Without it the upload of this file fails instead of changing anything, and the first run (see `references/phrase-yml.md`) shows that.
 
 ### Step 2 — One combined proposal
 
 Show one message with everything you intend to change, then ask for a single yes:
 
-- the descriptions file path (default `i18n/key-descriptions.csv`, or next to the source locale files; see [`references/sidecar-file.md`](./references/sidecar-file.md)),
+- the descriptions file path (default `i18n/key-descriptions.json`, or next to the source locale files; see [`references/sidecar-file.md`](./references/sidecar-file.md)),
 - the `.phrase.yml` block you will add (as an `Edit`, not a rewrite),
 - the CI change (a step to add or edit, or "none: Repo Sync pushes on merge"),
 - the file where the agent instruction goes (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`),
-- how many translation keys the code uses, and that you will seed the file with the descriptions Phrase already has, then backfill the rest,
-- **the choice about existing descriptions** (below).
+- how many translation keys the code uses, and that you will seed the file with the descriptions Phrase already has, then backfill the rest.
 
-**Ask the user to choose how the file and Phrase interact**, and recommend the first option:
-
-1. **Keep existing descriptions in Phrase (recommended).** `keep_existing_descriptions: true`. The CSV fills in keys that have no description in Phrase. Nothing already set in Phrase is ever overwritten, including human edits. Editing a CSV row for a key that already has a description in Phrase has no effect.
-2. **The repo wins.** No `keep_existing_descriptions`. Every push overwrites the description in Phrase with the CSV text, so descriptions are edited in the repo and **edits made in Phrase are lost on the next push**. Only offer this together with seeding (Step 6), otherwise the first push replaces Phrase's descriptions with whatever the CSV holds. If the user picks it, confirm once more in plain words that edits in Phrase will be overwritten, and say so in the agent instruction.
-
-State plainly what the pipeline will do from then on: it pushes the descriptions file after the source files on every run and updates only descriptions of keys that already exist, as per the chosen option. It changes nothing else: no keys, translations, tags, or locales.
+State plainly what the pipeline will do from then on: it pushes the descriptions file after the source files on every run and updates only the descriptions of keys that already exist. It changes nothing else: no keys, translations, tags, or locales. **Say that descriptions in the file replace the ones in Phrase, so edits made in Phrase Strings are lost on the next push**, and get the user's yes to that explicitly.
 
 ### Step 3 — Declare the push source in `.phrase.yml`
 
-Add the descriptions file as an additional push source, after the existing source(s), with `keep_existing_descriptions: true` unless the user chose the second option. Use `Edit` to splice it in. See the block and the rules in [`references/phrase-yml.md`](./references/phrase-yml.md).
+Add the descriptions file as an additional push source, after the existing source(s). Use `Edit` to splice it in. See the block and the rules in [`references/phrase-yml.md`](./references/phrase-yml.md).
 
 Do not set `update_descriptions` on the existing translation sources: a locale file usually has no descriptions, and an empty one would wipe human-written descriptions in Phrase.
 
@@ -92,35 +83,36 @@ Insert the snippet from [`references/agent-instruction.md`](./references/agent-i
 
 ### Step 6 — Seed and backfill the descriptions file
 
-The file holds **one row for every translation key found in the code**, including keys whose description stays empty. Build it in three passes, never overwriting text that is already there.
+The file holds **one entry for every translation key found in the code**, including keys whose description stays empty. Build it in three passes, never overwriting text that is already there.
 
-1. **Keys in code.** Find the source locale file(s) (detection rules in `phrase-strings-config`) and every key the code uses. This is the key set. Keys that exist only in Phrase get no row, so the pipeline never touches them. Key names must match the names in Phrase (see [`references/sidecar-file.md`](./references/sidecar-file.md)).
-2. **Seed from Phrase.** With a token, download the source locale as CSV (`key_name,<locale>,comment`; the description is in **column 3**) and copy every non-empty description into the matching row verbatim:
+1. **Keys in code.** Find the source locale file(s) (detection rules in `phrase-strings-config`) and every key the code uses. This is the key set. Keys that exist only in Phrase get no entry, so the pipeline never touches them. Key names must match the names in Phrase (see [`references/sidecar-file.md`](./references/sidecar-file.md)).
+2. **Seed from Phrase.** With a token, download the source locale as Strings JSON and copy every non-empty description into the matching entry verbatim. The download also carries translations, tags, and other attributes: **keep only the description**.
    ```sh
    export PHRASE_ACCESS_TOKEN=<your-token>   # from app.phrase.com → Profile → OAuth Access Tokens
-   phrase locales download <SOURCE_LOCALE_ID> --project_id <PROJECT_ID> --file_format csv > keys.csv
+   phrase locales download <SOURCE_LOCALE_ID> --project_id <PROJECT_ID> --file_format strings_json > keys.json
    ```
-   Check `phrase locales download --help` for the flags of the installed CLI. Keep `keys.csv` out of the repo. Seeded rows are never regenerated. Without a token, seeding is skipped: this is acceptable only with `keep_existing_descriptions`, and the user must know that the CSV may then not match what Phrase holds. With the "repo wins" option, no token means stop: don't continue until seeding is possible.
-3. **Backfill.** For rows that are still empty, draft a description from the code. Tell the user the number of empty rows first. Work in batches of about 50, grouped by file or feature, and offer a sample of about 20 first when there are more than about 300. Follow [`references/context-sources.md`](./references/context-sources.md) and [`references/description-guidelines.md`](./references/description-guidelines.md). A description says what the translator cannot see in the string; it does not restate it. If a key has no usable usage and an opaque name, leave the row empty instead of guessing.
+   Check `phrase locales download --help` for the flags of the installed CLI. Keep `keys.json` out of the repo. [`references/sidecar-file.md`](./references/sidecar-file.md) has a `jq` command that reduces it to a key-only file. Seeded entries are never regenerated.
+   **Without a token, stop** and tell the user why: the first push would overwrite the descriptions in Phrase with whatever the file holds, including human-written ones. Continue without seeding only if the user confirms that in plain words.
+3. **Backfill.** For entries that are still empty, draft a description from the code. Tell the user the number of empty entries first. Work in batches of about 50, grouped by file or feature, and offer a sample of about 20 first when there are more than about 300. Follow [`references/context-sources.md`](./references/context-sources.md) and [`references/description-guidelines.md`](./references/description-guidelines.md). A description says what the translator cannot see in the string; it does not restate it. If a key has no usable usage and an opaque name, leave the entry empty instead of guessing.
 
-Write the file sorted by key, no duplicates. Write a review table (`key-descriptions-review.md` in the scratch folder, not the repo) with the key, the description, where it is used, and the keys left empty with the reason. Show a sample and the counts (`N seeded from Phrase, M generated, K left empty`). The user reviews the diff in the pull request. Do not push to Phrase.
+Write the file sorted by key, no duplicates, no translations, one entry per line. Check that it is valid JSON (`jq empty <file>`). Write a review table (`key-descriptions-review.md` in the scratch folder, not the repo) with the key, the description, where it is used, and the keys left empty with the reason. Show a sample and the counts (`N seeded from Phrase, M generated, K left empty`). The user reviews the diff in the pull request. Do not push to Phrase.
 
 ### Step 7 — Report
 
-Say what changed in the repo (files, config block, CI step, agent instruction), what the pipeline will do on the next run, and what the user should check after the first push (the upload summary, see *First run* in `references/phrase-yml.md`). Mention that descriptions are unreviewed machine output until someone skims them in Phrase Strings.
+Say what changed in the repo (files, config block, CI step, agent instruction), what the pipeline will do on the next run, and what the user should check after the first push (the upload summary, see *First run* in `references/phrase-yml.md`). Mention that descriptions are unreviewed machine output until someone skims them in Phrase Strings, and that edits made in Phrase are replaced by the file on the next push.
 
 ## Ongoing: adding keys with an agent
 
-Once the instruction is installed, whenever an agent adds a translation key it also adds a row to the descriptions file, with a description written from how the key is used, or empty if the usage doesn't make the meaning clear. When it removes a key, it removes the row. The row travels in the same pull request as the key, and the next pipeline run pushes it.
+Once the instruction is installed, whenever an agent adds a translation key it also adds an entry to the descriptions file, with a description written from how the key is used, or empty if the usage doesn't make the meaning clear. When it removes a key, it removes the entry. The entry travels in the same pull request as the key, and the next pipeline run pushes it.
 
-When this skill runs on a repo that already has the setup, check that the instruction is still present, then look for keys in code without a row and for empty rows, and fill in only those.
+When this skill runs on a repo that already has the setup, check that the instruction is still present, then look for keys in code without an entry and for empty entries, and fill in only those.
 
 ## Rules
 
 - Never invent facts. If you can't tell what a key is for, leave the description empty and say so.
-- Never overwrite text that is already in the descriptions file, and never regenerate a seeded row.
-- Never remove `keep_existing_descriptions` unless the user picked the "repo wins" option and confirmed that edits in Phrase will be overwritten.
-- Never write a push source that uses `descriptions_only` unless the support check passed.
+- Never overwrite text that is already in the descriptions file, and never regenerate a seeded entry.
+- Never put translations, tags, or any other attribute in the descriptions file. Only `key.description`.
+- Never set `update_descriptions: true` on a source that is not the descriptions file.
 - Never put the access token in `.phrase.yml`, CI files, or the descriptions file.
 - Never include customer data, real user names, emails, or secrets from code or fixtures in a description. Describe the role ("the user's display name"), not an example from real data.
 - Never push to Phrase or run `phrase push` from this skill. A one-off manual upload is the user's decision (see `references/upload.md`).

@@ -41,7 +41,7 @@ Pick what applies, in this order of value:
 ## Special cases
 
 - **Opaque keys** (hashes, numeric ids, `str_0042`): describe only if the usage makes the meaning clear. Otherwise skip and list the key in the review file.
-- **Plural keys** (`items.one`, `items.other`, or an ICU plural): one description for the key; say what is being counted. In a CSV, plural forms may arrive as separate rows; describe each row the way the project lists it.
+- **Plural keys** (`items.one`, `items.other`, or an ICU plural): one description for the key; say what is being counted. Phrase lists a plural key once, so write one entry for it, using the name Phrase uses.
 - **Keys used in several places:** describe the shared meaning and note the variants ("Used on the cart page and in the order summary").
 - **Keys with no usage found:** don't describe. They may be dead or dynamically built (`t("status." + state)`). Say so in the review file; for dynamic keys, say which code builds them.
 - **Strings that are only a placeholder** (`{brand}`, `%s`): say what is substituted.

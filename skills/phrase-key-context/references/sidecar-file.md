@@ -1,31 +1,45 @@
 # The descriptions file
 
-A CSV in the repo with one row per translation key used in the code: `key_name,comment`. It is the single place where descriptions live (the repo is the source of truth), so agents, reviewers, and the pipeline all see the same thing. Keys whose description is unknown stay in the file with an empty description.
+A key-only **Strings JSON** file in the repo with one entry per translation key used in the code. It is the single place where descriptions live (the repo is the source of truth), so agents, reviewers, and the pipeline all see the same thing. Keys whose description is unknown stay in the file with an empty description.
 
 ## Location and name
 
-Default: `i18n/key-descriptions.csv`. Prefer a folder that already holds the locale files, next to the source locale file, if the project has one (for example `src/locales/key-descriptions.csv`). Don't place it where a `pull` target or a wildcard push source would pick it up as a locale file.
+Default: `i18n/key-descriptions.json`. Prefer a folder that already holds the locale files, next to the source locale file, if the project has one (for example `src/locales/key-descriptions.json`). Don't place it where a `pull` target or a wildcard push source would pick it up as a locale file.
 
 ## Layout
 
-```csv
-cart.checkout,"Button on the cart page that starts payment. Verb, not noun."
-nav.home,Navigation link to the start page of the app; not a house.
-inbox.unread_count,"Badge in the inbox header. {count} is the number of unread messages."
+```json
+{
+  "cart.checkout": {"key": {"description": "Button on the cart page that starts payment. Verb, not noun."}},
+  "cart.coupon_hint": {"key": {"description": ""}},
+  "inbox.unread_count": {"key": {"description": "Badge in the inbox header. {count} is the number of unread messages."}},
+  "nav.home": {"key": {"description": "Navigation link to the start page of the app; not a house."}}
+}
 ```
 
-- UTF-8, comma separated, **no header row**, two columns: key name, description.
-- Quote any field containing a comma, a quote, or a line break; double the quote character inside.
-- One row per key found in the code, no duplicates. Keep rows sorted by key so diffs stay small.
-- Empty descriptions are allowed (`cart.coupon_hint,`). They mean "key exists, description not written yet". The upload ignores them, and they never clear a description in Phrase.
-- Remove the row when the key is removed from the code.
-- Rows seeded from Phrase are kept verbatim; generated rows follow the description guidelines.
-- A third column can be added later (for example a reviewed flag) without breaking the upload, because the description column is configurable.
-- Only CSV and TXT work with the descriptions-only options.
+- UTF-8, valid JSON (no trailing commas, no comments).
+- **One entry per line**, sorted by key, so diffs and merges stay small and an agent can add a line without reformatting the file.
+- The top-level property name is the **key name exactly as Phrase knows it**. The value has a `key` object with a `description`, and **nothing else**.
+- **No translations.** Phrase Strings treats the upload as descriptions-only only when no key in the file has translations. One translation anywhere turns it into a regular upload that creates keys and translations. An empty `"translations": []` is allowed but unnecessary; leave it out.
+- No tags, `plural`, `max_characters_allowed`, or `metadata`. Phrase ignores them in this mode, and they only add noise to the diff.
+- Empty descriptions are allowed (`"description": ""`). They mean "key exists, description not written yet". The upload ignores them, and they never clear a description in Phrase.
+- One entry per key found in the code, no duplicates. Remove the entry when the key is removed from the code.
+- Entries seeded from Phrase are kept verbatim; generated entries follow the description guidelines.
+- Escape quotes and line breaks the JSON way (`\"`, `\n`).
+
+## Turning a Phrase download into the file
+
+A Strings JSON download from Phrase has translations, tags, and other attributes. This keeps only the description, sorted, one entry per line (needs `jq`):
+
+```sh
+jq -r 'to_entries | sort_by(.key) | map("  " + (.key|tojson) + ": " + ({key:{description:(.value.key.description // "")}}|tojson)) | "{\n" + join(",\n") + "\n}"' keys.json > descriptions-from-phrase.json
+```
+
+Use it to read the existing descriptions. Then keep only the keys the code uses, and add entries for keys the code uses that Phrase doesn't have yet. Write the result to the descriptions file.
 
 ## Key names
 
-The key name must match the key name **in the Phrase project**, because the upload only updates keys that already exist. Check the key names of a few existing keys in Phrase (or in a downloaded CSV) and follow the same pattern:
+The key name must match the key name **in the Phrase project**, because the upload only updates keys that already exist. In the downloaded Strings JSON the top-level property names are the key names Phrase uses.
 
 | Source format | Key name in Phrase |
 |---|---|
@@ -37,9 +51,9 @@ The key name must match the key name **in the Phrase project**, because the uplo
 | PO / gettext | the msgid |
 | Properties | the key as written |
 
-If the source push uses `translation_key_prefix`, the keys in Phrase carry that prefix. Use the prefixed names in the descriptions file. If the first push reports many ignored keys, the names don't match: compare them with the project's key names.
+If the source push uses `translation_key_prefix`, the keys in Phrase carry that prefix. Use the prefixed names in the descriptions file. If the first push reports many ignored keys, the names don't match: compare them with the key names in the download.
 
-Plural keys: describe each key row the way Phrase lists it. In descriptions-only uploads, rows are never merged into one plural key.
+**Plural keys:** use the name Phrase lists the key under. In the Strings JSON download a plural key appears once, with `"plural": true`, so check how the download names it (for i18next, probably the base name without the `_one` / `_other` suffix) and write one entry for it. Updating the description doesn't change the plural flag.
 
 ## Review
 
