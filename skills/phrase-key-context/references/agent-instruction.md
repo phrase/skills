@@ -38,9 +38,25 @@ Placeholders:
 
 Keep the snippet this short. Agents follow short rules more reliably, and details live in the skill and its references.
 
+## Choosing the file
+
+Real repos often have a large root file plus files it imports or links to. Pick the target like this, and name it and the insertion point in the proposal (Step 2):
+
+1. **Read the instruction files at the repo root** (`AGENTS.md`, `CLAUDE.md`, the tool files in the table below) and follow what they import or link to (`@path`, "see docs/agents/i18n.md", a rules folder such as `.claude/rules/`), up to two levels deep. Don't read the whole repo.
+2. **Look for a more specific file** that already covers the locale files: a per-package `AGENTS.md`/`CLAUDE.md` next to them in a monorepo, a topic file about i18n or localization, or a rule scoped to the locale paths.
+3. **Choose in this order:**
+   1. an existing section or file about i18n/localization/translations: add the snippet there;
+   2. the most specific instruction file that applies to the code using the keys (the package's own file in a monorepo);
+   3. the file the other tool files import, usually `AGENTS.md`;
+   4. the root file.
+   A file that only points elsewhere (for example `CLAUDE.md` containing just `@AGENTS.md`) is never the target; use the file it points to.
+4. **Choose the place inside the file:** at the end of the i18n section if there is one, otherwise as its own section at the end of the file or after the last related section. Don't reorder, reformat, or rewrite what is already there. If the file already has guidance about translation keys, add the rule next to it and don't repeat what it says.
+5. **Several tools, one source:** if more than one tool file exists and they don't share content, write the rule once in the file the others import. Only if one doesn't import anything and is in use by the team, add a one-line pointer to it, and say so in the proposal. Don't copy the snippet into several files.
+6. If you can't decide between two files, name both in the proposal and recommend one; the user picks.
+
 ## Where to install it
 
-Use the first that the project already has; add to it instead of creating another:
+Defaults when nothing more specific was found by *Choosing the file*; add to an existing file instead of creating another:
 
 | Tool | File |
 |---|---|

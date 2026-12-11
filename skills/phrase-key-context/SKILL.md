@@ -61,7 +61,7 @@ Show one message with everything you intend to change, then ask for a single yes
 - the descriptions file path (default `i18n/key-descriptions.json`, or next to the source locale files; see [`references/sidecar-file.md`](./references/sidecar-file.md)),
 - the `.phrase.yml` block you will add (as an `Edit`, not a rewrite),
 - what CI does today and whether it will pick up the file (an existing `phrase push` step, or Repo Sync), and that the skill will not edit CI files unless asked,
-- the file where the agent instruction goes (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`),
+- the file where the agent instruction goes and the exact place in it (found by the discovery in Step 6; see [`references/agent-instruction.md`](./references/agent-instruction.md)),
 - what preflight found: where the token came from (not its value), that the API answers, the project and the source locale ID,
 - the language descriptions will be written in (detected from the existing descriptions in Step 5; say it is a guess until seeding is done, and let the user change it),
 - how many translation keys the code uses, and that you will seed the file with the descriptions Phrase already has, compare the key names, then backfill the rest.
@@ -113,7 +113,7 @@ Write the file sorted by key, no duplicates, no translations, one entry per line
 
 ### Step 6 — Install the agent instruction
 
-Insert the snippet from [`references/agent-instruction.md`](./references/agent-instruction.md) into the project's agent instruction file, with the descriptions file path, the key naming rule, the description language from Step 5, the plural rule from the key comparison in Step 5, and the sync mechanism found in preflight filled in. If the file already has a section for it, update that section. Keep the text short; don't paraphrase it into something longer.
+**Find the right file first**, following *Choosing the file* in [`references/agent-instruction.md`](./references/agent-instruction.md): read the existing instruction files and what they import or link to, and pick the most specific file that already governs the locale files. Do this before the proposal in Step 2 so the proposal can name the file and the insertion point. Then insert the snippet into it, with the descriptions file path, the key naming rule, the description language from Step 5, the plural rule from the key comparison in Step 5, and the sync mechanism found in preflight filled in. If the file already has a section for it, update that section. Add to the existing content; never reorganize or reformat it. Keep the text short; don't paraphrase it into something longer.
 
 ### Step 7 — Report
 
