@@ -34,7 +34,7 @@ See [`sidecar-file.md`](./sidecar-file.md). Example with made-up keys:
 
 ## One-off manual upload
 
-Only when the user asks for it, or confirms the skill's offer of a test upload (the first-run check on a test or local project). Never against a production project without an explicit yes. It overwrites descriptions, so confirm first: name the project, the branch, and the number of keys.
+Only when the user asks for it. The skill does not suggest it as a step; it only mentions that the user can ask. Confirm the project and branch first, and never run it against a production project without an explicit yes. It overwrites descriptions, so confirm first: name the project, the branch, and the number of keys.
 
 ### Through the API
 

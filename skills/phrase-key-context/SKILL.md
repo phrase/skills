@@ -15,7 +15,7 @@ The skill sets up three things, so that no one has to remember them:
 
 It also **seeds** the file with the descriptions that already exist in Phrase, then **backfills** the keys that have none, drafted from their usage in the code. Some keys may stay empty when the code gives no usable context.
 
-The skill does not upload descriptions itself. The upload happens in the pipeline, after a pull request is reviewed and merged. The one exception is a one-off upload to a test project that the user confirms.
+The skill does not upload descriptions itself. The upload happens in the pipeline, after a pull request is reviewed and merged. The one exception is a one-off upload the user asks for and confirms.
 
 **Behavior model:** check → propose → write. Inspect the repo, show one combined proposal, then make the edits. Don't ask questions you can answer by reading the repo.
 
@@ -117,7 +117,7 @@ Insert the snippet from [`references/agent-instruction.md`](./references/agent-i
 
 Say what changed in the repo (files, config block, agent instruction), the counts from Step 5, the key comparison, what CI does today with the file (from Step 4) and what is missing, with an offer to make that CI change if the user wants it, what the pipeline will do on the next run, and what the user should check after the first push (the upload summary, see *First run* in `references/phrase-yml.md`). Mention that descriptions are unreviewed machine output until someone skims them in Phrase Strings, and that edits made in Phrase are replaced by the file on the next push.
 
-**Offer a test upload:** if the user has a test or local Phrase project (not production), offer to run the first-run check with a confirmed one-off upload (see [`references/upload.md`](./references/upload.md)). Name the project, the branch, and the number of keys, and wait for a clear yes. Then report the upload summary faithfully.
+**No upload prompt.** End the report by saying that the descriptions go to Phrase with the next `phrase push` (run by the user, by CI, or by Strings Repo Sync), together with the other sources, and that nothing was uploaded now. Don't ask whether to upload. Mention, in one sentence, that the user can run `phrase push` themselves to try it, or ask you to do a one-off upload (see [`references/upload.md`](./references/upload.md)), and leave it at that. If the user does ask for it, confirm the project, the branch, and the number of keys first, then report the upload summary faithfully.
 
 ## Ongoing: adding keys with an agent
 
@@ -134,5 +134,5 @@ When this skill runs on a repo that already has the setup, check that the instru
 - Never create or edit CI/CD files (workflows, pipeline configs) unless the user asks, and only after showing the exact change.
 - Never put the access token in `.phrase.yml`, CI files, or the descriptions file.
 - Never include customer data, real user names, emails, or secrets from code or fixtures in a description. Describe the role ("the user's display name"), not an example from real data.
-- Never push to Phrase or run `phrase push` from this skill. The only exception is a one-off upload the user confirmed in this run, for a project they named as a test project (see `references/upload.md`).
+- Never push to Phrase or run `phrase push` from this skill. The only exception is a one-off upload the user asked for in this run and confirmed with the project, branch, and key count (see `references/upload.md`).
 - Never print the access token, and never read it from a `.env` that git doesn't ignore without warning the user.
