@@ -8,7 +8,7 @@ A short instruction that makes coding agents add a description whenever they add
 ## Translation key descriptions
 
 When you add, change, or remove a translation key, update `<DESCRIPTIONS_FILE>`
-in the same change. It has one entry for every translation key in the code.
+in the same change. It has one entry for every key in the source locale file.
 
 - One entry per key, on one line, sorted by key:
   `"key.name": {"key": {"description": "..."}}`. Valid JSON, UTF-8. Add nothing

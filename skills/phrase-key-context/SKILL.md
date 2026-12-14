@@ -9,7 +9,7 @@ Makes key descriptions a normal part of the development workflow instead of a on
 
 The skill sets up three things, so that no one has to remember them:
 
-1. **A descriptions file in the repo** (a key-only Strings JSON file) with one entry per translation key found in the code, reviewed in pull requests like any other change. The repo is the source of truth for descriptions.
+1. **A descriptions file in the repo** (a key-only Strings JSON file) with one entry per key in the source locale file(s), reviewed in pull requests like any other change. The repo is the source of truth for descriptions.
 2. **Description sync through the existing CI/CD.** The file is a second push source in `.phrase.yml`, so the push that already syncs your source strings (`phrase push` in CI, or Strings Repo Sync) also syncs the descriptions, without touching translations. The skill only declares the source. It does not create or edit CI/CD files on its own; it checks them, reports, and changes them only if the user asks.
 3. **An agent instruction** in `AGENTS.md` / `CLAUDE.md` / Cursor rules that tells coding agents to add a description whenever they add or change a translation key.
 
@@ -50,9 +50,11 @@ Machine-derived descriptions are **not marked** as such in Phrase yet (a separat
 2. **Find out how pushes happen.** Look at the repo's CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, `bitbucket-pipelines.yml`, `azure-pipelines.yml`, and so on) for a `phrase push` step. If there is none, ask once whether the project is synced through **Strings Repo Sync** (Phrase pushes on merge, no CI step needed) or in some other way. Read only; this step changes nothing.
 3. **Check for an existing descriptions file or agent instruction** from an earlier run, and extend instead of duplicating.
 4. **Find the token, and never print it.** Look for `PHRASE_ACCESS_TOKEN` in the environment, then in `.env` / `.env.local`. Read only that variable. Before reading a `.env`, check that git ignores it (`git check-ignore .env`) and warn the user if it doesn't. Never echo the token, put it in a command line you show, or write it to a file.
-5. **Check the API and resolve the ids**, so the proposal states facts instead of asking questions. With the token, run `phrase locales list --project_id <PROJECT_ID>` (add `--host <URL>` if the project is not on the default EU host). This confirms the token works and the API answers, that the `project_id` from `.phrase.yml` exists, and gives the **source locale ID** (the default locale, or the one the source push uses). If the call fails (bad token, wrong host, server error), say so in the proposal: seeding is not possible until it works (see Step 5).
+5. **Check the API and resolve the ids**, so the proposal states facts instead of asking questions. With the token, run `phrase locales list --project_id <PROJECT_ID>` (add `--host <URL>` if the project is not on the default EU host). This confirms the token works and the API answers, that the `project_id` from `.phrase.yml` exists, and gives the **source locale ID** (the default locale, or the one the source push uses). If the call fails (bad token, wrong host, server error), say so in the proposal: seeding is not possible until it works, and the setup stops before Step 3 unless the user agrees in plain words to go on without seeding (see Step 5).
+6. **Count the keys** in the source locale file(s) (detection rules in `phrase-strings-config`), so the proposal can give the number.
+7. **Find the file for the agent instruction** and the place in it, following *Choosing the file* in [`references/agent-instruction.md`](./references/agent-instruction.md). Read only; Step 6 writes it.
 
-The push source uses only the long-standing `file_format` and `update_descriptions` params, so the CLI and Repo Sync need no new options. What matters is that the Phrase Strings version has the descriptions-only upload for key-only Strings JSON files. Without it the upload of this file fails instead of changing anything, and the first run (see `references/phrase-yml.md`) shows that.
+The push source uses only the long-standing `file_format` and `update_descriptions` params, so the CLI and Repo Sync need no new options; the descriptions-only behavior comes from the key-only Strings JSON file itself.
 
 ### Step 2 — One combined proposal
 
@@ -61,7 +63,7 @@ Show one message with everything you intend to change, then ask for a single yes
 - the descriptions file path (default `i18n/key-descriptions.json`, or next to the source locale files; see [`references/sidecar-file.md`](./references/sidecar-file.md)),
 - the `.phrase.yml` block you will add (as an `Edit`, not a rewrite),
 - what CI does today and whether it will pick up the file (an existing `phrase push` step, or Repo Sync), and that the skill will not edit CI files unless asked,
-- the file where the agent instruction goes and the exact place in it (found by the discovery in Step 6; see [`references/agent-instruction.md`](./references/agent-instruction.md)),
+- the file where the agent instruction goes and the exact place in it (found in preflight; see [`references/agent-instruction.md`](./references/agent-instruction.md)),
 - what preflight found: where the token came from (not its value), that the API answers, the project and the source locale ID,
 - the language descriptions will be written in (detected from the existing descriptions in Step 5; say it is a guess until seeding is done, and let the user change it),
 - how many translation keys the code uses, and that you will seed the file with the descriptions Phrase already has, compare the key names, then backfill the rest.
@@ -70,7 +72,7 @@ State plainly what the pipeline will do from then on: it pushes the descriptions
 
 ### Step 3 — Declare the push source in `.phrase.yml`
 
-Add the descriptions file as an additional push source, after the existing source(s). Use `Edit` to splice it in. See the block and the rules in [`references/phrase-yml.md`](./references/phrase-yml.md).
+Do this only if the API check in preflight passed, or the user agreed in plain words to go on without seeding. Add the descriptions file as an additional push source, after the existing source(s). Use `Edit` to splice it in. If Step 5 stops before the descriptions file is written, remove this block again and say so in the report: a source pointing to a missing file makes `phrase push` fail. See the block and the rules in [`references/phrase-yml.md`](./references/phrase-yml.md).
 
 Do not set `update_descriptions` on the existing translation sources: a locale file usually has no descriptions, and an empty one would wipe human-written descriptions in Phrase.
 
@@ -86,23 +88,23 @@ If the user asks you to make a CI change, show the exact edit first and apply it
 
 ### Step 5 — Seed, compare, and backfill the descriptions file
 
-The file holds **one entry for every translation key found in the code**, including keys whose description stays empty. Build it in four passes, never overwriting text that is already there.
+The file holds **one entry for every key in the source locale file(s)**, including keys whose description stays empty. Build it in four passes, never overwriting text that is already there.
 
-1. **Keys in code.** Find the source locale file(s) (detection rules in `phrase-strings-config`) and every key the code uses. This is the key set. Keys that exist only in Phrase get no entry, so the pipeline never touches them. **Dynamic keys** (`t("status." + state)`): resolve the possible values from comments, enums, or the Phrase download (pass 2), and list the ones you can't resolve in the report instead of guessing.
+1. **Key set.** The keys in the source locale file(s) (detection rules in `phrase-strings-config`) are the key set. Then find every key the code uses: keys used in code but missing from the locale file go in the report, not in the file; keys in the locale file that no code uses stay in the file (their description usually stays empty) and are listed as possibly unused. Keys that exist only in Phrase get no entry, so the pipeline never touches them. **Dynamic keys** (`t("status." + state)`): resolve the possible values from comments, enums, or the Phrase download (pass 2), and list the ones you can't resolve in the report instead of guessing.
 2. **Seed from Phrase.** With a working token and the ids from preflight, download the source locale as Strings JSON and copy every non-empty description into the matching entry verbatim. The download also carries translations, tags, and other attributes: **keep only the description**.
    ```sh
-   export PHRASE_ACCESS_TOKEN=<your-token>   # already set from preflight; never echo it
-   phrase locales download --project_id <PROJECT_ID> --id <SOURCE_LOCALE_ID> --file_format strings_json --include_empty_translations > keys.json
-   jq empty keys.json && echo valid
+   # PHRASE_ACCESS_TOKEN is already in the environment from preflight; never put its value in a command
+   phrase locales download --project_id <PROJECT_ID> --id <SOURCE_LOCALE_ID> --file_format strings_json --include_empty_translations > <SCRATCH>/keys.json
+   jq empty <SCRATCH>/keys.json && echo valid
    ```
    - The CLI takes the locale as `--id` (version 2.78; check `phrase locales download --help` for the installed one). Add `--host <URL>` if the project is not on the default host.
    - Check that the output parses (`jq empty`) before using it. If the CLI prints an update notice to stdout it breaks the JSON; remove those lines and retry.
    - `--include_empty_translations` should make keys with no translation in the source locale appear. Compare the key count with the locale file to confirm, and say in the report if it was needed.
-   - Keep `keys.json` out of the repo. [`references/sidecar-file.md`](./references/sidecar-file.md) has a `jq` command that reduces it to a key-only file. Seeded entries are never regenerated.
+   - `<SCRATCH>` is the session's scratch folder, outside the repo: the download holds every source translation and must never be committed. Delete it when the descriptions file is written. [`references/sidecar-file.md`](./references/sidecar-file.md) has a `jq` command that reduces it to a key-only file. Seeded entries are never regenerated.
    **Without a working token and API, stop** and tell the user why: the first push would overwrite the descriptions in Phrase with whatever the file holds, including human-written ones. Continue without seeding only if the user confirms that in plain words.
 3. **Compare the key names.** Silently ignored keys are this setup's most likely failure, so diff the code's key set against the key names in the download and show a short report:
-   - **in code, not in Phrase:** their entries stay in the file; the upload ignores them until the key exists in Phrase (for example `cart.gift_wrap` before the next source push);
-   - **in Phrase, not in code:** no entry; may be unused keys;
+   - **in the key set, not in Phrase:** their entries stay in the file; the upload ignores them until the key exists in Phrase (for example `cart.gift_wrap` before the next source push);
+   - **in Phrase, not in the key set:** no entry; may be unused keys;
    - **naming differences**, especially plurals: use the names exactly as the download lists them (see *Plural keys* in `sidecar-file.md`). Derive the plural rule from the download, not from assumptions, and use that rule in the agent instruction (Step 6).
 4. **Detect the description language.** From the seeded descriptions, determine the language they are written in. If most are in one language, use it for all new descriptions, even when the source strings are in another one, and tell the user (`Existing descriptions are in German; new ones will be too`). If they are mixed, or there are none, use the source language and say so. The user can override. Use the result as `<DESCRIPTION_LANGUAGE>` in Step 6.
 5. **Backfill.** For entries that are still empty, draft a description from the code. Tell the user the number of empty entries first. Work in batches of about 50, grouped by file or feature, and offer a sample of about 20 first when there are more than about 300. Follow [`references/context-sources.md`](./references/context-sources.md) and [`references/description-guidelines.md`](./references/description-guidelines.md). A description says what the translator cannot see in the string; it does not restate it. If a key has no usable usage and an opaque name, leave the entry empty instead of guessing.
@@ -113,7 +115,7 @@ Write the file sorted by key, no duplicates, no translations, one entry per line
 
 ### Step 6 — Install the agent instruction
 
-**Find the right file first**, following *Choosing the file* in [`references/agent-instruction.md`](./references/agent-instruction.md): read the existing instruction files and what they import or link to, and pick the most specific file that already governs the locale files. Do this before the proposal in Step 2 so the proposal can name the file and the insertion point. Then insert the snippet into it, with the descriptions file path, the key naming rule, the description language from Step 5, the plural rule from the key comparison in Step 5, and the sync mechanism found in preflight filled in. If the file already has a section for it, update that section. Add to the existing content; never reorganize or reformat it. Keep the text short; don't paraphrase it into something longer.
+Insert the snippet into the file and at the place found in preflight and named in the proposal, with the descriptions file path, the key naming rule, the description language from Step 5, the plural rule from the key comparison in Step 5, and the sync mechanism found in preflight filled in. If the file already has a section for it, update that section. Add to the existing content; never reorganize or reformat it. Keep the text short; don't paraphrase it into something longer.
 
 ### Step 7 — Report
 

@@ -32,7 +32,7 @@ Rules:
 - Don't set `update_descriptions: true` on the translation sources. Empty descriptions there would wipe existing ones.
 - Multi-platform repos: one descriptions file per platform, or one shared file if the key names are the same.
 
-`update_descriptions` is an existing upload param, so the CLI and Repo Sync already pass it. The descriptions-only behavior comes from the file (key-only Strings JSON) and needs a Phrase Strings version that has it. On a version without it the file is rejected, and nothing is created or changed.
+`update_descriptions` is an existing upload param, so the CLI and Repo Sync already pass it. The descriptions-only behavior comes from the file itself (key-only Strings JSON).
 
 ## CLI in CI
 
@@ -74,7 +74,7 @@ No CI step. Repo Sync pushes on merge using the same file. The descriptions file
 
 ## Re-pushing the whole file on every run
 
-Entries with an empty description do nothing, and entries for keys that are not in the project yet are ignored and reported. So the file can contain every key in the code and be pushed on every run: a new key gets its description on the first run after the key exists in Phrase.
+Entries with an empty description do nothing, and entries for keys that are not in the project yet are ignored and reported. So the file can contain every key in the source locale file and be pushed on every run: a new key gets its description on the first run after the key exists in Phrase.
 
 For a key that already has a description in Phrase, the file wins: each push overwrites the description with the file's text when they differ. Edits made in Phrase are lost on the next push. That is why the file is seeded from Phrase before the first push.
 
@@ -86,4 +86,4 @@ Before relying on the pipeline, check it once with a small file (three or four e
 - keys created and translations created are **0**,
 - keys ignored matches the entries for keys that are not in the project.
 
-If the upload is rejected, the Phrase Strings version probably doesn't have descriptions-only uploads yet. If keys or translations were created, stop and remove the descriptions source from `.phrase.yml`, then check that the file contains no translations.
+If the upload is rejected, check `file_format` and `update_descriptions` on the source and that the file is valid JSON. If keys or translations were created, stop and remove the descriptions source from `.phrase.yml`, then check that the file contains no translations.

@@ -2,14 +2,14 @@
 
 How the upload behaves. In normal use the pipeline does it from `.phrase.yml` (see `phrase-yml.md`); this file is the reference for what it does, how to read its summary, and how to do a one-off manual upload.
 
-Facts below come from the implementation of STRINGS-5058 (strings-app and strings-formats pull requests, not merged at the time of writing). If the project's Phrase Strings version predates it, the key-only file is rejected. Check the API response and the upload summary rather than assuming it worked.
+Check the API response and the upload summary rather than assuming the upload worked.
 
 ## When an upload is descriptions-only
 
 All of these hold:
 
 - **Format:** `strings_json` (Strings JSON).
-- **`update_descriptions`** is on. There is no dedicated option. Without it a key-only file imports nothing and the upload fails.
+- **`update_descriptions`** is on. There is no dedicated option. Without it a key-only file has nothing to import and the upload fails.
 - **No key in the file has translations.** A node is `{"key": {...}}`, with `translations` missing or empty. If any key in the file has a translation, the upload is a regular upload.
 
 ## What it does
@@ -41,11 +41,12 @@ Only when the user asks for it. The skill does not suggest it as a step; it only
 ```sh
 curl -sS -X POST "https://api.phrase.com/v2/projects/<PROJECT_ID>/uploads" \
   -H "Authorization: token $PHRASE_ACCESS_TOKEN" \
-  -F file=@key-descriptions.json \
+  -F file=@<DESCRIPTIONS_FILE> \
   -F file_format=strings_json \
   -F update_descriptions=true
 ```
 
+- `<DESCRIPTIONS_FILE>` is the descriptions file's path, for example `i18n/key-descriptions.json`.
 - Use the US datacenter host (`https://api.us.app.phrase.com/v2`) if the project is on it.
 - Add `-F branch=<name>` only if the project uses branches and the user confirmed the branch.
 - If the API asks for a locale, pass the project's source locale as `locale_id`. (Not verified for key-only files.)

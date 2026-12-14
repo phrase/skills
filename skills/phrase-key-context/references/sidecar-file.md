@@ -1,6 +1,6 @@
 # The descriptions file
 
-A key-only **Strings JSON** file in the repo with one entry per translation key used in the code. It is the single place where descriptions live (the repo is the source of truth), so agents, reviewers, and the pipeline all see the same thing. Keys whose description is unknown stay in the file with an empty description.
+A key-only **Strings JSON** file in the repo with one entry per key in the source locale file(s). It is the single place where descriptions live (the repo is the source of truth), so agents, reviewers, and the pipeline all see the same thing. Keys whose description is unknown stay in the file with an empty description.
 
 ## Location and name
 
@@ -23,23 +23,23 @@ Default: `i18n/key-descriptions.json`. Prefer a folder that already holds the lo
 - **No translations.** Phrase Strings treats the upload as descriptions-only only when no key in the file has translations. One translation anywhere turns it into a regular upload that creates keys and translations. An empty `"translations": []` is allowed but unnecessary; leave it out.
 - No tags, `plural`, `max_characters_allowed`, or `metadata`. Phrase ignores them in this mode, and they only add noise to the diff.
 - Empty descriptions are allowed (`"description": ""`). They mean "key exists, description not written yet". The upload ignores them, and they never clear a description in Phrase.
-- One entry per key found in the code, no duplicates. Remove the entry when the key is removed from the code.
+- One entry per key in the source locale file(s), no duplicates. Remove the entry when the key is removed.
 - Entries seeded from Phrase are kept verbatim; generated entries follow the description guidelines.
 - Escape quotes and line breaks the JSON way (`\"`, `\n`).
 
 ## Turning a Phrase download into the file
 
-A Strings JSON download from Phrase has translations, tags, and other attributes. This keeps only the description, sorted, one entry per line (needs `jq`):
+A Strings JSON download from Phrase has translations, tags, and other attributes. This keeps only the description, sorted, one entry per line (needs `jq`). Both files stay in the scratch folder, outside the repo:
 
 ```sh
-jq -r 'to_entries | sort_by(.key) | map("  " + (.key|tojson) + ": " + ({key:{description:(.value.key.description // "")}}|tojson)) | "{\n" + join(",\n") + "\n}"' keys.json > descriptions-from-phrase.json
+jq -r 'to_entries | sort_by(.key) | map("  " + (.key|tojson) + ": " + ({key:{description:(.value.key.description // "")}}|tojson)) | "{\n" + join(",\n") + "\n}"' <SCRATCH>/keys.json > <SCRATCH>/descriptions-from-phrase.json
 ```
 
-Use it to read the existing descriptions. Then keep only the keys the code uses, and add entries for keys the code uses that Phrase doesn't have yet. Write the result to the descriptions file.
+Use it to read the existing descriptions. Then keep only the keys in the source locale file(s), and add entries for those that Phrase doesn't have yet. Write the result to the descriptions file.
 
 ## Key names
 
-The key name must match the key name **in the Phrase project**, because the upload only updates keys that already exist. In the downloaded Strings JSON the top-level property names are the key names Phrase uses. Compare them with the code's key set after seeding (Step 5 of `SKILL.md`): a name that differs is silently ignored by the upload.
+The key name must match the key name **in the Phrase project**, because the upload only updates keys that already exist. In the downloaded Strings JSON the top-level property names are the key names Phrase uses. Compare them with the key set after seeding (Step 5 of `SKILL.md`): a name that differs is silently ignored by the upload.
 
 | Source format | Key name in Phrase |
 |---|---|
