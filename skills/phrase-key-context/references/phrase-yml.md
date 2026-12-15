@@ -2,6 +2,8 @@
 
 Both the Phrase CLI and Strings Repo Sync read `.phrase.yml`, so one config covers both ways of syncing.
 
+This page is about the descriptions file. For descriptions in the source locale file, the only change is `update_descriptions: true` on the source locale's push source, after seeding; see [`in-file-descriptions.md`](./in-file-descriptions.md). The CI checks below apply to both.
+
 ## The push source
 
 Add the descriptions file after the existing source(s). The format is Strings JSON, whatever the format of the other sources.

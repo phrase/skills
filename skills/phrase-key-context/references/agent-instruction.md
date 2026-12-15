@@ -2,7 +2,9 @@
 
 A short instruction that makes coding agents add a description whenever they add or change a translation key. Install it where the project's agents read their instructions. Fill in the placeholders from what you found in the repo and in the Phrase download.
 
-## Snippet
+## Snippet: descriptions file
+
+Use this one when the descriptions live in a separate Strings JSON file ([`sidecar-file.md`](./sidecar-file.md)).
 
 ```markdown
 ## Translation key descriptions
@@ -36,7 +38,33 @@ Placeholders:
 - `<DESCRIPTION_LANGUAGE>`: the language of the existing descriptions, as detected in Step 5 and confirmed by the user (for example "German, like the existing descriptions"). If the project has no descriptions yet, the source language of the strings.
 - `<SYNC_NOTE>`: the sync mechanism found in preflight: "the CI pipeline (`phrase push`)" or "Strings Repo Sync on merge".
 
-Keep the snippet this short. Agents follow short rules more reliably, and details live in the skill and its references.
+## Snippet: descriptions in the source locale file
+
+Use this one in-file mode ([`in-file-descriptions.md`](./in-file-descriptions.md)).
+
+```markdown
+## Translation key descriptions
+
+When you add or change a key in `<SOURCE_LOCALE_FILE>`, give it a description
+in the same change: <IN_FILE_PLACE>.
+
+- Write the description from how the key is used in the code you just wrote or
+  read, not from the text of the string. Say where and when it appears, what kind
+  of text it is (button, heading, error, tooltip), what placeholders stand for,
+  and any ambiguity ("Close" as a verb, not "near"). One line, one or two
+  sentences, written in <DESCRIPTION_LANGUAGE>.
+- Don't restate the string. Don't include real names, emails, or other real data.
+- If you can't tell what the key is for, add no description. Don't guess.
+- Don't change the description of an existing key unless its meaning changed,
+  and never delete one: a key without a description here loses its description
+  in Phrase on the next push.
+- Descriptions are pushed to Phrase Strings by <SYNC_NOTE> and replace the
+  descriptions there. Edit descriptions here, not in Phrase.
+```
+
+Placeholders: `<SOURCE_LOCALE_FILE>` is the source locale file (or pattern); `<IN_FILE_PLACE>` is the place from the table in `in-file-descriptions.md`, written out for this format (for example "an XML comment `<!-- ... -->` on the line directly above the `<string>` element"). `<DESCRIPTION_LANGUAGE>` and `<SYNC_NOTE>` as above. Key names and plurals need no rule here: the description sits next to the key.
+
+Keep the snippets this short. Agents follow short rules more reliably, and details live in the skill and its references.
 
 ## Choosing the file
 
@@ -69,7 +97,7 @@ If none exists, create `AGENTS.md`. For repos with more than one tool, put it in
 
 ## Checking it works
 
-After installing, ask an agent in the repo to add a new key (for example a button label in a view) and confirm that the change includes an entry in the descriptions file, in the right format, with a description that is not a restatement (or an empty one if the usage was unclear). Try it with two different formats if the repo has more than one.
+After installing, ask an agent in the repo to add a new key (for example a button label in a view) and confirm that the change includes the description (an entry in the descriptions file, or the comment next to the key in-file), in the right format, with a description that is not a restatement (or an empty one if the usage was unclear). Try it with two different formats if the repo has more than one.
 
 ## Enforcing instead of advising
 
