@@ -1,0 +1,4 @@
+# Agent notes
+
+- Ruby 3.3, Rails 7. Run `bin/rails test` before committing.
+- User-visible text goes in `config/locales/en.yml`; other locales come from Phrase.

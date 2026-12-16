@@ -1,0 +1,15 @@
+phrase:
+  project_id: "8d0b9a1c2e3f4a5b6c7d8e9f0a1b2c3d"
+  file_format: i18next
+  push:
+    sources:
+      - file: src/locales/en/translation.json
+        params:
+          file_format: i18next
+          locale_id: "en"
+          update_translations: true
+  pull:
+    targets:
+      - file: src/locales/<locale_name>/translation.json
+        params:
+          file_format: i18next

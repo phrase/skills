@@ -1,0 +1,6 @@
+{
+  "name": "shop-web",
+  "private": true,
+  "scripts": { "test": "vitest", "lint": "eslint src" },
+  "dependencies": { "i18next": "^23.0.0", "react": "^18.3.0", "react-i18next": "^14.0.0", "react-router-dom": "^6.0.0" }
+}

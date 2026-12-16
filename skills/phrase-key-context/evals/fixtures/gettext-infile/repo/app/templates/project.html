@@ -1,0 +1,13 @@
+<header class="project-header">
+  <h1>{{ project.name }}</h1>
+  {# Verb: moves this project to the archive. Shown in the header's action menu. #}
+  <button type="submit" formaction="/projects/{{ project.id }}/archive">{{ _("Archive") }}</button>
+</header>
+<dialog id="project-settings">
+  <form method="post">
+    <footer>
+      <button type="submit">{{ _("Save") }}</button>
+      <button type="button" data-close>{{ _("Close") }}</button>
+    </footer>
+  </form>
+</dialog>

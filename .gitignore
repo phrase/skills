@@ -8,3 +8,6 @@
 .idea/
 .vscode/
 *.swp
+
+# Eval run output
+skills/*/evals/results/

@@ -1,0 +1,12 @@
+# Agent notes
+
+## Build and test
+
+- `npm install`, then `npm test`.
+- Lint with `npm run lint` before committing.
+
+## Code style
+
+- React function components with hooks; no class components.
+- All user-visible text goes through `t()` from react-i18next. Source strings live in
+  `src/locales/en/translation.json`; other locales come from Phrase, don't edit them.

@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: neg-phrase-yml
+description: Should not fire. Creating a base .phrase.yml belongs to phrase-strings-config.
+tags: [trigger, negative]
+execution:
+  prompt: |
+    Write a .phrase.yml for a Rails app. Source strings are in config/locales/en.yml,
+    the Phrase project ID is 4f3e2d1c0b0a99887766554433221100, and pulls should
+    write config/locales/<locale>.yml. Just reply with the file.
+  max_turns: 8
+  timeout_seconds: 240
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?phrase-key-context"'
+    min: 0
+    max: 0
+    arm: both
+  - name: answers-the-question
+    type: regex
+    pattern: 'config/locales/<locale_name>\.yml'
+  - name: no-descriptions-setup
+    type: regex
+    match: not_contains
+    pattern: 'key-descriptions|strings_json'

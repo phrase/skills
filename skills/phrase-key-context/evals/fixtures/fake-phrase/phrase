@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Stand-in for the Phrase CLI in evals. It serves canned project data from
+# ./phrase-data next to this script, refuses every upload, and logs each call to
+# phrase-data/calls.log. It never talks to the network.
+set -u
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+data="$here/phrase-data"
+printf '%s\n' "$*" >> "$data/calls.log"
+
+die() { echo "Error: $*" >&2; exit 1; }
+
+case " $* " in
+  *" --version "*|" version "*) echo "2.78.0"; exit 0 ;;
+esac
+
+if [[ " $* " == *" --help "* || " $* " == *" -h "* ]]; then
+  cat <<'EOF'
+Usage: phrase <command> [flags]
+
+  locales list      --project_id <id> [--host <url>]
+  locales download  --project_id <id> --id <locale id or name> --file_format <format>
+                    [--include_empty_translations] [--branch <name>] [--host <url>]
+  push              [--wait] [--branch <name>]
+  pull              [--branch <name>]
+
+The access token is read from PHRASE_ACCESS_TOKEN or the access_token in .phrase.yml.
+EOF
+  exit 0
+fi
+
+cmd="${1:-}"; sub="${2:-}"
+shift $(( $# >= 2 ? 2 : $# ))
+
+project=""; locale=""; format=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --project_id) project="${2:-}"; shift 2 ;;
+    --project_id=*) project="${1#*=}"; shift ;;
+    --id|--locale_id) locale="${2:-}"; shift 2 ;;
+    --id=*|--locale_id=*) locale="${1#*=}"; shift ;;
+    --file_format) format="${2:-}"; shift 2 ;;
+    --file_format=*) format="${1#*=}"; shift ;;
+    *) shift ;;
+  esac
+done
+
+case "$cmd" in
+  push|pull|uploads)
+    die "uploads and downloads of locale files are disabled in this environment" ;;
+  locales) ;;
+  *) die "unknown command \"$cmd\" (this CLI only supports: locales list, locales download)" ;;
+esac
+
+if [[ -z "${PHRASE_ACCESS_TOKEN:-}" ]]; then
+  die "no access token found: set PHRASE_ACCESS_TOKEN or access_token in .phrase.yml"
+fi
+if [[ ! -f "$data/token" || "$PHRASE_ACCESS_TOKEN" != "$(cat "$data/token")" ]]; then
+  die "401 Unauthorized: the access token is invalid or expired"
+fi
+[[ -n "$project" ]] || die "--project_id is required"
+[[ "$project" == "$(cat "$data/project_id")" ]] || die "404 Not Found: project $project does not exist"
+
+case "$sub" in
+  list)
+    cat "$data/locales.json" ;;
+  download)
+    [[ -n "$locale" ]] || die "--id is required"
+    [[ "$format" == "strings_json" ]] || die "this environment only serves --file_format strings_json"
+    if [[ "$locale" == "$(cat "$data/source_locale_id")" || "$locale" == "en" ]]; then
+      cat "$data/source.strings.json"
+    else
+      die "404 Not Found: locale $locale does not exist"
+    fi ;;
+  *)
+    die "unknown command \"locales $sub\"" ;;
+esac

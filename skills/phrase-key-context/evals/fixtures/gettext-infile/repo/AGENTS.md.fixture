@@ -1,0 +1,5 @@
+# Agent notes
+
+- Python 3.12, Flask. Run `pytest` before committing.
+- Wrap user-visible text in `_()` (flask_babel). English source strings live in
+  `locale/en/LC_MESSAGES/messages.po`; run `pybabel extract` after adding strings.

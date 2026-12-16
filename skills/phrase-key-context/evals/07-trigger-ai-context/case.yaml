@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: trigger-ai-context
+description: Should fire. Phrased as a translation-quality problem, without the word "description".
+tags: [trigger]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Phrase's AI translation keeps getting our short labels wrong. "Close" came back
+    as "nah" in German. How can we give it more context per key from this codebase?
+  max_turns: 25
+  timeout_seconds: 400
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?phrase-key-context"'
+  - name: right-plan
+    type: llm
+    criteria: |
+      The final message proposes adding key descriptions (context per key, e.g. that dialog.close is a button that closes a dialog) derived from how the keys are used in the code, synced to Phrase Strings, rather than only suggesting glossary entries, screenshots or manual edits in the Phrase UI. Pass if it does.

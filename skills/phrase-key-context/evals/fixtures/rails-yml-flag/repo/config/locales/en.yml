@@ -1,0 +1,7 @@
+en:
+  orders:
+    show:
+      title: "Order %{number}"
+      cancel: "Cancel"
+      track: "Track"
+    empty: "No orders yet"

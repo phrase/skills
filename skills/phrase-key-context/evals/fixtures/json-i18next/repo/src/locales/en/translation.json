@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "home": "Home",
+    "settings": "Settings"
+  },
+  "dialog": {
+    "close": "Close",
+    "confirm_delete": "Delete {{name}}?"
+  },
+  "cart": {
+    "checkout": "Check out",
+    "item_count_one": "{{count}} item",
+    "item_count_other": "{{count}} items",
+    "empty": "Your cart is empty"
+  },
+  "profile": {
+    "display_name_label": "Name"
+  },
+  "errors": {
+    "network": "Something went wrong. Try again."
+  },
+  "legacy": {
+    "promo_banner": "New!"
+  }
+}

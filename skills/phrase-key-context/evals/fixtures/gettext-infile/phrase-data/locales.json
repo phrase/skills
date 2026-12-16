@@ -1,0 +1,4 @@
+[
+  {"id": "7e6d5c4b3a2918070f1e2d3c4b5a6978", "name": "en", "code": "en", "default": true, "main": false, "rtl": false, "plural_forms": ["one", "other"], "source_locale": null},
+  {"id": "1a2b3c4d5e6f70819a0b1c2d3e4f5061", "name": "fr", "code": "fr", "default": false, "main": false, "rtl": false, "plural_forms": ["one", "other"], "source_locale": {"id": "7e6d5c4b3a2918070f1e2d3c4b5a6978", "name": "en", "code": "en"}}
+]

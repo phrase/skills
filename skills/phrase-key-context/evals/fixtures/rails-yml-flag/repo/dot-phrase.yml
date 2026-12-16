@@ -1,0 +1,16 @@
+phrase:
+  project_id: "0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b"
+  file_format: yml
+  push:
+    sources:
+      - file: config/locales/en.yml
+        params:
+          file_format: yml
+          locale_id: "en"
+          update_translations: true
+          update_descriptions: true
+  pull:
+    targets:
+      - file: config/locales/<locale_name>.yml
+        params:
+          file_format: yml

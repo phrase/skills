@@ -1,0 +1,5 @@
+<h1><%= t("orders.show.title", number: @order.number) %></h1>
+<%# Verb: cancels the order (not "close this page"). Only shown while the order is unpaid. %>
+<%= button_to t("orders.show.cancel"), cancel_order_path(@order), method: :post %>
+<%# Opens the carrier's tracking page for the shipment. %>
+<%= link_to t("orders.show.track"), @order.tracking_url %>
