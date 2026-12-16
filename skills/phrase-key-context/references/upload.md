@@ -14,23 +14,15 @@ All of these hold:
 
 ## What it does
 
+File layout: [`sidecar-file.md`](./sidecar-file.md).
+
+
 - Updates only the `description` of keys that **already exist**. Only the description column is written; plural flags, character limits, and other key attributes stay as they are.
 - **Never changes or creates** keys, translations, locales, or tags. Tags, metadata, and other attributes in the file are ignored, and so are other update options (`update_translations`, `update_translation_keys`, and so on).
 - **Unknown keys** are not created. They are counted as ignored in the upload summary.
 - **Empty descriptions** never clear an existing description.
 - **Overwrites** an existing description with a different non-empty one. There is no "keep existing" option yet (postponed).
 - **Permissions:** like any description update, it needs the rights of an advanced upload. With limited access rights nothing is updated.
-
-## File layout
-
-See [`sidecar-file.md`](./sidecar-file.md). Example with made-up keys:
-
-```json
-{
-  "cart.checkout": {"key": {"description": "Button on the cart page that starts payment. Verb, not noun."}},
-  "nav.home": {"key": {"description": "Navigation link to the start page of the app; not a house."}}
-}
-```
 
 ## One-off manual upload
 

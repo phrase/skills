@@ -2,7 +2,7 @@
 
 Both the Phrase CLI and Strings Repo Sync read `.phrase.yml`, so one config covers both ways of syncing.
 
-This page is about the descriptions file. For descriptions in the source locale file, the only change is `update_descriptions: true` on the source locale's push source, after seeding; see [`in-file-descriptions.md`](./in-file-descriptions.md). The CI checks below apply to both.
+If the source locale's push source already has `update_descriptions: true` and its format carries descriptions, the project already syncs them in-file: add no descriptions source (see [`in-file-descriptions.md`](./in-file-descriptions.md)).
 
 ## The push source
 
@@ -34,7 +34,7 @@ Rules:
 - Don't set `update_descriptions: true` on the translation sources. Empty descriptions there would wipe existing ones.
 - Multi-platform repos: one descriptions file per platform, or one shared file if the key names are the same.
 
-`update_descriptions` is an existing upload param, so the CLI and Repo Sync already pass it. The descriptions-only behavior comes from the file itself (key-only Strings JSON).
+`update_descriptions` is an existing upload param, so the CLI and Repo Sync need no new options.
 
 ## CLI in CI
 
@@ -76,9 +76,7 @@ No CI step. Repo Sync pushes on merge using the same file. The descriptions file
 
 ## Re-pushing the whole file on every run
 
-Entries with an empty description do nothing, and entries for keys that are not in the project yet are ignored and reported. So the file can contain every key in the source locale file and be pushed on every run: a new key gets its description on the first run after the key exists in Phrase.
-
-For a key that already has a description in Phrase, the file wins: each push overwrites the description with the file's text when they differ. Edits made in Phrase are lost on the next push. That is why the file is seeded from Phrase before the first push.
+Empty entries do nothing and unknown keys are ignored, so the whole file can be pushed on every run: a new key gets its description on the first run after it exists in Phrase.
 
 ## First run
 

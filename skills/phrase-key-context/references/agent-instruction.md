@@ -40,7 +40,7 @@ Placeholders:
 
 ## Snippet: descriptions in the source locale file
 
-Use this one in-file mode ([`in-file-descriptions.md`](./in-file-descriptions.md)).
+Use this one only when the project already syncs descriptions in the source locale file ([`in-file-descriptions.md`](./in-file-descriptions.md)).
 
 ```markdown
 ## Translation key descriptions
