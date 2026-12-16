@@ -13,8 +13,7 @@ description: >-
   "turn this into content groups", or "optimize/preview the rules". It offers three
   ways to package the result: self-contained standalone guides, combinable guides
   you stack into a Content Group, or an optimized preview that resembles the Rules
-  the platform will extract. Keeps the style guide in its original language. Works
-  for any style guide, any industry, any number of Content Groups.
+  the platform will extract. Keeps the style guide in its original language.
 ---
 
 # Style Guide → Content Groups
