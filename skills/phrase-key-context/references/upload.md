@@ -41,9 +41,13 @@ curl -sS -X POST "https://api.phrase.com/v2/projects/<PROJECT_ID>/uploads" \
 - `<DESCRIPTIONS_FILE>` is the descriptions file's path, for example `i18n/key-descriptions.json`.
 - Use the US datacenter host (`https://api.us.app.phrase.com/v2`) if the project is on it.
 - Add `-F branch=<name>` only if the project uses branches and the user confirmed the branch.
-- If the API asks for a locale, pass the project's source locale as `locale_id`. (Not verified for key-only files.)
+- Pass the project's source locale as `locale_id`: the Phrase MCP server lists it as required for uploads, so send it here too.
 - The token comes from the environment variable. Don't write it into the command you show the user.
 - The response contains an upload ID and a summary. Fetch the upload (`GET .../uploads/<UPLOAD_ID>`) until it is finished, then read the summary.
+
+### Through the Phrase MCP server
+
+When the Phrase MCP server is connected: `request_upload_url`, `PUT` the file, then the uploads operation through the write tool with the same fields, and poll the upload until it is finished. It needs write access and no token. Steps: *One-off upload* in [`phrase-mcp.md`](./phrase-mcp.md).
 
 ### Through the Phrase Strings app
 
