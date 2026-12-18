@@ -27,6 +27,7 @@ It **seeds** the file with the descriptions Phrase already has, then **backfills
 - [`references/description-guidelines.md`](./references/description-guidelines.md) — what a good description says, with examples.
 - [`references/context-sources.md`](./references/context-sources.md) — where to find a key's context, per i18n library.
 - [`references/upload.md`](./references/upload.md) — upload behavior in detail, the upload summary, a one-off manual upload.
+- [`references/phrase-mcp.md`](./references/phrase-mcp.md) — reaching Phrase through the Phrase MCP server instead of the CLI and a token.
 
 ## How the upload behaves
 
@@ -41,8 +42,10 @@ A Strings JSON file in which **no key has translations**, pushed with `update_de
 1. **`.phrase.yml` must exist** at the repo root. If not, run `phrase-strings-config` first.
 2. **How pushes happen:** look in CI config (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/`, `bitbucket-pipelines.yml`, `azure-pipelines.yml`, …) for `phrase push`. If there is none, ask once whether the project uses **Strings Repo Sync** or something else.
 3. **Earlier runs:** look for an existing descriptions file or agent instruction, and extend instead of duplicating.
-4. **Token:** look for `PHRASE_ACCESS_TOKEN` in the environment, then in `.env` / `.env.local`, reading only that variable. Before reading a `.env`, check `git check-ignore .env` and warn if it isn't ignored. Never print the token or put it in a command, file, or message.
-5. **API and ids:** run `phrase locales list --project_id <PROJECT_ID>` (plus `--host <URL>` off the default EU host). This proves the token and API work, that the project exists, and gives the **source locale ID**. If it fails, say so in the proposal: without it there is no seeding, and the setup stops before Step 3 unless the user agrees in plain words to go on without seeding.
+4. **Phrase access:** if the Phrase MCP server is connected (tools ending in `strings_search_api` and `strings_read_api`), use it and skip the token: preflight per [`references/phrase-mcp.md`](./references/phrase-mcp.md). Otherwise use the CLI:
+   - **Token:** look for `PHRASE_ACCESS_TOKEN` in the environment, then in `.env` / `.env.local`, reading only that variable. Before reading a `.env`, check `git check-ignore .env` and warn if it isn't ignored. Never print the token or put it in a command, file, or message.
+   - **API:** run `phrase locales list --project_id <PROJECT_ID>` (plus `--host <URL>` off the default EU host).
+5. **API and ids:** the locales list proves that access works and that the project exists, and gives the **source locale ID**. If it fails, say so in the proposal: without it there is no seeding, and the setup stops before Step 3 unless the user agrees in plain words to go on without seeding.
 6. **Count the keys** in the source locale file(s) (detection rules in `phrase-strings-config`).
 7. **Existing in-file sync:** if the source locale's push source already has `update_descriptions: true`, check its format in [`references/in-file-descriptions.md`](./references/in-file-descriptions.md). A format that carries descriptions: use the in-file sync, no descriptions file. A format that doesn't: every push wipes the descriptions in Phrase; say so and propose removing the flag, since the descriptions file takes over.
 8. **Agent instruction file:** find the file and the place in it, per *Choosing the file* in [`references/agent-instruction.md`](./references/agent-instruction.md).
@@ -55,7 +58,7 @@ Show everything you intend to change in one message and ask for a single yes:
 - the `.phrase.yml` block to add;
 - what CI does today and whether it will pick up the file;
 - the agent instruction file and the place in it;
-- what preflight found: where the token came from (not its value), that the API answers, the project and source locale ID;
+- what preflight found: how Phrase is reached (the MCP server, or where the token came from, never its value), that the API answers, the project and source locale ID;
 - the number of keys, and that you will seed from Phrase, compare key names, then backfill;
 - the description language (a guess until seeding; Step 5 confirms it).
 
@@ -78,7 +81,7 @@ Change CI only if the user asks, after showing the exact edit (examples in `refe
 The file has **one entry for every key in the source locale file(s)**, including empty ones. Never overwrite text that is already there. With an existing in-file sync, follow *Working with an existing in-file sync* in [`references/in-file-descriptions.md`](./references/in-file-descriptions.md) instead of passes 2 and 5.
 
 1. **Key set:** the keys in the source locale file(s). Also find the keys the code uses: used in code but missing from the locale file → report only; in the locale file but unused → keep the entry, list as possibly unused. Keys only in Phrase get no entry. **Dynamic keys** (`t("status." + state)`): resolve them from enums, comments, or the download; list the ones you can't.
-2. **Seed from Phrase:** download the source locale and copy every non-empty description verbatim, **and nothing else** (the download also has translations and tags).
+2. **Seed from Phrase:** download the source locale and copy every non-empty description verbatim, **and nothing else** (the download also has translations and tags). With the MCP server, download it per *Seeding* in [`references/phrase-mcp.md`](./references/phrase-mcp.md); with the CLI:
    ```sh
    # PHRASE_ACCESS_TOKEN is already in the environment; never put its value in a command
    phrase locales download --project_id <PROJECT_ID> --id <SOURCE_LOCALE_ID> --file_format strings_json --include_empty_translations > <SCRATCH>/keys.json
@@ -86,7 +89,7 @@ The file has **one entry for every key in the source locale file(s)**, including
    ```
    - `--id` is the locale flag in CLI 2.78 (check `--help`); add `--host <URL>` off the default host. If a CLI update notice breaks the JSON, remove it and retry. Compare the key count with the locale file to confirm `--include_empty_translations` worked.
    - `<SCRATCH>` is the session's scratch folder, outside the repo: the download holds every source translation and must never be committed. Delete it afterwards. The `jq` reduction is in [`references/sidecar-file.md`](./references/sidecar-file.md).
-   - **Without a working token and API, stop:** the first push would overwrite Phrase's descriptions, human-written ones included. Go on only if the user confirms in plain words.
+   - **Without working access to the API, stop:** the first push would overwrite Phrase's descriptions, human-written ones included. Go on only if the user confirms in plain words.
 3. **Compare key names** (ignored keys are the most likely silent failure) and report:
    - in the key set, not in Phrase: entries stay; ignored until the key exists in Phrase;
    - in Phrase, not in the key set: no entry; possibly unused;
@@ -106,7 +109,7 @@ Insert the snippet from [`references/agent-instruction.md`](./references/agent-i
 
 Report what changed (files, `.phrase.yml`, instruction), the Step 5 counts and key comparison, what CI does with the file and what's missing (offer to make that change), and what to check after the first push (*First run* in `references/phrase-yml.md`). Say the descriptions are unreviewed machine output until someone skims them, and that Phrase edits get replaced on the next push.
 
-End by saying nothing was uploaded: the descriptions go to Phrase with the next `phrase push` (by the user, CI, or Repo Sync). Don't ask whether to upload. In one sentence, mention that the user can run `phrase push` or ask for a one-off upload ([`references/upload.md`](./references/upload.md)); if they do, confirm project, branch, and key count first, then report the summary faithfully.
+End by saying nothing was uploaded: the descriptions go to Phrase with the next `phrase push` (by the user, CI, or Repo Sync). Don't ask whether to upload. In one sentence, mention that the user can run `phrase push` or ask for a one-off upload ([`references/upload.md`](./references/upload.md); through the MCP server it needs write access); if they do, confirm project, branch, and key count first, then report the summary faithfully.
 
 ## Later runs
 
@@ -120,5 +123,7 @@ Once installed, agents add an entry (or, in-file, a comment) with each new key, 
 - `update_descriptions: true` goes only on the descriptions file's source. Never turn on an in-file sync.
 - Never create or edit CI files unless asked, and only after showing the change.
 - Never put the token in `.phrase.yml`, CI files, the descriptions file, or any output.
+- Never show or store a download link, upload URL, or file handle from the Phrase MCP server: they work without a sign-in.
+- Never change descriptions in Phrase through the MCP server's write tool (for example a key update): they go through the descriptions file and the pipeline.
 - No real names, emails, customer data, or secrets in descriptions; describe the role ("the user's display name").
 - Never run `phrase push` or upload, except a one-off upload the user asked for and confirmed.
