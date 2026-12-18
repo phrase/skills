@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+# Button in the footer of the project settings dialog; closes it without saving.
+msgid "Close"
+msgstr "Close"
+
+msgid "Save"
+msgstr "Save"
+
+msgid "Archive"
+msgstr "Archive"
+
+msgid "%(count)s files selected"
+msgstr "%(count)s files selected"
+
+msgid "Last sync: %(date)s"
+msgstr "Last sync: %(date)s"

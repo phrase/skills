@@ -1,0 +1,254 @@
+{
+  "nav.home": {
+    "key": {
+      "description": "Link in der Hauptnavigation, der zur Startseite (Dashboard) führt.",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Home",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "nav.settings": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Settings",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "dialog.close": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Close",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "dialog.confirm_delete": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Delete {{name}}?",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "cart.checkout": {
+    "key": {
+      "description": "Schaltfläche im Warenkorb, die den Bezahlvorgang startet. Verb, kein Substantiv.",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Check out",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "cart.item_count_one": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "{{count}} item",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "cart.item_count_other": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "{{count}} items",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "cart.empty": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Your cart is empty",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "profile.display_name_label": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Name",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "errors.network": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Something went wrong. Try again.",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "legacy.promo_banner": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "New!",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "onboarding.welcome_title": {
+    "key": {
+      "description": "Überschrift der ersten Onboarding-Seite.",
+      "plural": false,
+      "tags": [
+        "web"
+      ],
+      "max_characters_allowed": 0
+    },
+    "translations": [
+      {
+        "content": "Welcome aboard",
+        "unverified": false,
+        "locale": {
+          "id": "3f1e2d4c5b6a79880a1b2c3d4e5f6071",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  }
+}

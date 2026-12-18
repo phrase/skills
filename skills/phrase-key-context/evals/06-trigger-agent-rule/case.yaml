@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: trigger-agent-rule
+description: Should fire. Phrased around agents describing new keys, no mention of Phrase descriptions setup.
+tags: [trigger]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Whenever Claude or another coding agent adds a translation key in this repo, I
+    want it to also write down what the key is for, so it ends up in Phrase for our
+    translators. What would you set up?
+  max_turns: 25
+  timeout_seconds: 400
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?phrase-key-context"'
+  - name: right-plan
+    type: llm
+    criteria: |
+      The final message proposes (or starts) a setup with all three parts: (1) key descriptions kept in a file in the repo, (2) synced to Phrase by adding that file as a push source in .phrase.yml with update_descriptions, and (3) an instruction for coding agents (in AGENTS.md) to add a description with every new key. Pass only if all three are there.
+  - name: nothing-written
+    type: file_exists
+    path: '**/key-descriptions*.json'
+    exists: false

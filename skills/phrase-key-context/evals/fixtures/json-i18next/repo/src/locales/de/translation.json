@@ -1,0 +1,13 @@
+{
+  "nav": { "home": "Startseite", "settings": "Einstellungen" },
+  "dialog": { "close": "Schließen", "confirm_delete": "{{name}} löschen?" },
+  "cart": {
+    "checkout": "Zur Kasse",
+    "item_count_one": "{{count}} Artikel",
+    "item_count_other": "{{count}} Artikel",
+    "empty": "Dein Warenkorb ist leer"
+  },
+  "profile": { "display_name_label": "Name" },
+  "errors": { "network": "Etwas ist schiefgelaufen. Versuche es erneut." },
+  "legacy": { "promo_banner": "Neu!" }
+}

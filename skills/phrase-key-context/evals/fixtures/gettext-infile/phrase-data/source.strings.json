@@ -1,0 +1,92 @@
+{
+  "Close": {
+    "key": {
+      "description": "Button in the footer of the project settings dialog; closes it without saving.",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Close",
+        "unverified": false,
+        "locale": {
+          "id": "7e6d5c4b3a2918070f1e2d3c4b5a6978",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "Save": {
+    "key": {
+      "description": "Button in the project settings dialog that saves the changes and keeps the dialog open.",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Save",
+        "unverified": false,
+        "locale": {
+          "id": "7e6d5c4b3a2918070f1e2d3c4b5a6978",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "Archive": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Archive",
+        "unverified": false,
+        "locale": {
+          "id": "7e6d5c4b3a2918070f1e2d3c4b5a6978",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "%(count)s files selected": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "%(count)s files selected",
+        "unverified": false,
+        "locale": {
+          "id": "7e6d5c4b3a2918070f1e2d3c4b5a6978",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "Last sync: %(date)s": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Last sync: %(date)s",
+        "unverified": false,
+        "locale": {
+          "id": "7e6d5c4b3a2918070f1e2d3c4b5a6978",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  }
+}

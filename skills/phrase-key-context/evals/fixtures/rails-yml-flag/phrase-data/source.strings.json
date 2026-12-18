@@ -1,0 +1,74 @@
+{
+  "orders.show.title": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Order %{number}",
+        "unverified": false,
+        "locale": {
+          "id": "5b4a39281706f5e4d3c2b1a0f9e8d7c6",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "orders.show.cancel": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Cancel",
+        "unverified": false,
+        "locale": {
+          "id": "5b4a39281706f5e4d3c2b1a0f9e8d7c6",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "orders.show.track": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "Track",
+        "unverified": false,
+        "locale": {
+          "id": "5b4a39281706f5e4d3c2b1a0f9e8d7c6",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  },
+  "orders.empty": {
+    "key": {
+      "description": "",
+      "plural": false,
+      "tags": []
+    },
+    "translations": [
+      {
+        "content": "No orders yet",
+        "unverified": false,
+        "locale": {
+          "id": "5b4a39281706f5e4d3c2b1a0f9e8d7c6",
+          "name": "en",
+          "code": "en"
+        }
+      }
+    ]
+  }
+}

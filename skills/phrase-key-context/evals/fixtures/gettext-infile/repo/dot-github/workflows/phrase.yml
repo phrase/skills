@@ -1,0 +1,15 @@
+name: Sync strings to Phrase
+on:
+  push:
+    branches: [main]
+jobs:
+  phrase-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Phrase CLI
+        run: curl -sL https://github.com/phrase/phrase-cli/releases/latest/download/phrase_linux_amd64.tar.gz | tar xz && sudo mv phrase /usr/local/bin/
+      - name: Push
+        env:
+          PHRASE_ACCESS_TOKEN: ${{ secrets.PHRASE_ACCESS_TOKEN }}
+        run: phrase push --wait

@@ -1,0 +1,16 @@
+phrase:
+  project_id: "c41d2e8f9a0b1c2d3e4f5a6b7c8d9e0f"
+  file_format: gettext
+  push:
+    sources:
+      - file: locale/en/LC_MESSAGES/messages.po
+        params:
+          file_format: gettext
+          locale_id: "en"
+          update_translations: true
+          update_descriptions: true
+  pull:
+    targets:
+      - file: locale/<locale_name>/LC_MESSAGES/messages.po
+        params:
+          file_format: gettext
